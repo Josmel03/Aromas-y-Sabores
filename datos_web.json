@@ -1,0 +1,488 @@
+{
+  "productos": [
+    {
+      "id": 1,
+      "nombre": "Café Espresso",
+      "categoria": "Café",
+      "precio": 2.0,
+      "imagen": "Espresso.jpeg"
+    },
+    {
+      "id": 2,
+      "nombre": "Café Cortado",
+      "categoria": "Café",
+      "precio": 2.4,
+      "imagen": "Cortado.jpg"
+    },
+    {
+      "id": 3,
+      "nombre": "Café Americano",
+      "categoria": "Café",
+      "precio": 2.7,
+      "imagen": "Americano.jpg"
+    },
+    {
+      "id": 4,
+      "nombre": "Café con Leche",
+      "categoria": "Café",
+      "precio": 2.6,
+      "imagen": "Café con Leche.jpg"
+    },
+    {
+      "id": 5,
+      "nombre": "Capuccino",
+      "categoria": "Café",
+      "precio": 3.6,
+      "imagen": "Capuccino.jpg"
+    },
+    {
+      "id": 6,
+      "nombre": "Café Latte",
+      "categoria": "Café",
+      "precio": 2.4,
+      "imagen": "Latte.jpg"
+    },
+    {
+      "id": 7,
+      "nombre": "Affogato",
+      "categoria": "Café Premium",
+      "precio": 5.5,
+      "imagen": "Affogato.jpg"
+    },
+    {
+      "id": 8,
+      "nombre": "Café Irlandés",
+      "categoria": "Café Premium",
+      "precio": 5.6,
+      "imagen": "Café Irlandés.jpg"
+    },
+    {
+      "id": 9,
+      "nombre": "Flat White",
+      "categoria": "Café Especial",
+      "precio": 3.4,
+      "imagen": "Flat White.jpg"
+    },
+    {
+      "id": 10,
+      "nombre": "Café Bombón",
+      "categoria": "Café Especial",
+      "precio": 2.8,
+      "imagen": ""
+    },
+    {
+      "id": 11,
+      "nombre": "Batch Brew",
+      "categoria": "Café Especial",
+      "precio": 3.0,
+      "imagen": ""
+    },
+    {
+      "id": 12,
+      "nombre": "Cold Brew",
+      "categoria": "Café Especial",
+      "precio": 3.8,
+      "imagen": ""
+    },
+    {
+      "id": 13,
+      "nombre": "Espresso Tonic",
+      "categoria": "Café Premium",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 14,
+      "nombre": "Dirty Chai Latte",
+      "categoria": "Café Premium",
+      "precio": 4.6,
+      "imagen": ""
+    },
+    {
+      "id": 15,
+      "nombre": "Tostadas Ibérica",
+      "categoria": "Tostada",
+      "precio": 7.4,
+      "imagen": ""
+    },
+    {
+      "id": 16,
+      "nombre": "Tostada Aguacate y Huevo Poché",
+      "categoria": "Tostada",
+      "precio": 6.5,
+      "imagen": ""
+    },
+    {
+      "id": 17,
+      "nombre": "Tostada Sobrasada Poché",
+      "categoria": "Tostada",
+      "precio": 5.8,
+      "imagen": ""
+    },
+    {
+      "id": 18,
+      "nombre": "Tostada de Pavo",
+      "categoria": "Tostada",
+      "precio": 5.5,
+      "imagen": ""
+    },
+    {
+      "id": 19,
+      "nombre": "Tostada Mediterránea",
+      "categoria": "Tostada",
+      "precio": 4.8,
+      "imagen": ""
+    },
+    {
+      "id": 20,
+      "nombre": "Tostada Curada",
+      "categoria": "Tostada",
+      "precio": 5.1,
+      "imagen": ""
+    },
+    {
+      "id": 21,
+      "nombre": "Tostada Gratinado",
+      "categoria": "Tostada",
+      "precio": 4.0,
+      "imagen": ""
+    },
+    {
+      "id": 22,
+      "nombre": "Tostada Alpujarreña",
+      "categoria": "Tostada",
+      "precio": 6.8,
+      "imagen": ""
+    },
+    {
+      "id": 23,
+      "nombre": "Tostada Queso de Cabra, Nueces y Miel",
+      "categoria": "Tostada",
+      "precio": 5.9,
+      "imagen": ""
+    },
+    {
+      "id": 24,
+      "nombre": "Tostada Crema de Aguacate y Mango",
+      "categoria": "Tostada",
+      "precio": 6.2,
+      "imagen": ""
+    },
+    {
+      "id": 25,
+      "nombre": "Tarta de Queso",
+      "categoria": "Postre",
+      "precio": 5.5,
+      "imagen": ""
+    },
+    {
+      "id": 26,
+      "nombre": "Copa de Helado",
+      "categoria": "Postre",
+      "precio": 4.8,
+      "imagen": ""
+    },
+    {
+      "id": 27,
+      "nombre": "Tarta 3 Chocolates",
+      "categoria": "Postre",
+      "precio": 5.2,
+      "imagen": ""
+    },
+    {
+      "id": 28,
+      "nombre": "Brownie de Chocolate y Nueces",
+      "categoria": "Postre",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 29,
+      "nombre": "Tarta Tres Leches",
+      "categoria": "Postre",
+      "precio": 5.2,
+      "imagen": ""
+    },
+    {
+      "id": 30,
+      "nombre": "Tarta de Limón y Merengue",
+      "categoria": "Postre",
+      "precio": 5.0,
+      "imagen": ""
+    },
+    {
+      "id": 31,
+      "nombre": "Brunch Clásico",
+      "categoria": "Brunch",
+      "precio": 10.2,
+      "imagen": ""
+    },
+    {
+      "id": 32,
+      "nombre": "Brunch Mediterráneo",
+      "categoria": "Brunch",
+      "precio": 11.6,
+      "imagen": ""
+    },
+    {
+      "id": 33,
+      "nombre": "Brunch Dulce",
+      "categoria": "Brunch",
+      "precio": 11.8,
+      "imagen": ""
+    },
+    {
+      "id": 34,
+      "nombre": "Brunch Eggs Style",
+      "categoria": "Brunch",
+      "precio": 12.8,
+      "imagen": ""
+    },
+    {
+      "id": 35,
+      "nombre": "Brunch Saludable",
+      "categoria": "Brunch",
+      "precio": 12.2,
+      "imagen": ""
+    },
+    {
+      "id": 36,
+      "nombre": "Brunch Dublin",
+      "categoria": "Brunch",
+      "precio": 15.4,
+      "imagen": ""
+    },
+    {
+      "id": 37,
+      "nombre": "Pausa Entre Páginas",
+      "categoria": "L´Instant",
+      "precio": 11.5,
+      "imagen": ""
+    },
+    {
+      "id": 38,
+      "nombre": "Entre Líneas",
+      "categoria": "L´Instant",
+      "precio": 22.0,
+      "imagen": ""
+    },
+    {
+      "id": 39,
+      "nombre": "Último Capítulo",
+      "categoria": "L´Instant",
+      "precio": 38.0,
+      "imagen": ""
+    },
+    {
+      "id": 40,
+      "nombre": "Vino Ribera del Beiro",
+      "categoria": "Vino",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 41,
+      "nombre": "Vino Rioja Crianza",
+      "categoria": "Vino",
+      "precio": 5.0,
+      "imagen": ""
+    },
+    {
+      "id": 42,
+      "nombre": "Vino Verdejo",
+      "categoria": "Vino",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 43,
+      "nombre": "Vino Mistela",
+      "categoria": "Vino",
+      "precio": 5.2,
+      "imagen": ""
+    },
+    {
+      "id": 44,
+      "nombre": "Vino Albariño",
+      "categoria": "Vino",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 45,
+      "nombre": "Vino Rueda Sauvignon Blanc",
+      "categoria": "Vino",
+      "precio": 4.5,
+      "imagen": ""
+    },
+    {
+      "id": 46,
+      "nombre": "Vino Priorat",
+      "categoria": "Vino",
+      "precio": 5.0,
+      "imagen": ""
+    },
+    {
+      "id": 47,
+      "nombre": "Vino Godello",
+      "categoria": "Vino",
+      "precio": 5.2,
+      "imagen": ""
+    },
+    {
+      "id": 48,
+      "nombre": "Espresso Martini",
+      "categoria": "Cóctel",
+      "precio": 8.5,
+      "imagen": ""
+    },
+    {
+      "id": 49,
+      "nombre": "Bellini",
+      "categoria": "Cóctel",
+      "precio": 7.5,
+      "imagen": ""
+    },
+    {
+      "id": 50,
+      "nombre": "Ramos Gin Fizz",
+      "categoria": "Cóctel",
+      "precio": 9.5,
+      "imagen": ""
+    },
+    {
+      "id": 51,
+      "nombre": "Mimosa",
+      "categoria": "Cóctel",
+      "precio": 6.5,
+      "imagen": ""
+    },
+    {
+      "id": 52,
+      "nombre": "Aperol Spritz",
+      "categoria": "Cóctel",
+      "precio": 7.5,
+      "imagen": ""
+    },
+    {
+      "id": 53,
+      "nombre": "Carajillo 43 Shakeado",
+      "categoria": "Cóctel",
+      "precio": 7.0,
+      "imagen": ""
+    }
+  ],
+  "puestos": [
+    {
+      "id": "CW-01",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-02",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-03",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-04",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-05",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-06",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-07",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-08",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-09",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-10",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-11",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "CW-12",
+      "zona": "Silencio",
+      "estado": "Libre"
+    },
+    {
+      "id": "REU-01",
+      "zona": "Reuniones_Semiabierta",
+      "estado": "Libre"
+    },
+    {
+      "id": "REU-02",
+      "zona": "Reuniones_Semiabierta",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-01",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-02",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-03",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-04",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-05",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-06",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-07",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    },
+    {
+      "id": "SL-08",
+      "zona": "Salon_Cafeteria",
+      "estado": "Libre"
+    }
+  ],
+  "modo_vivo": true
+}
