@@ -27,7 +27,9 @@ st.markdown("""
         color: #F5F5F5 !important;
         font-family: 'Montserrat', sans-serif !important;
     }
-    header[data-testid="stHeader"] { background: transparent !important; }
+    header[data-testid="stHeader"], div[data-testid="stToolbar"], div[data-testid="stDecoration"] { display: none !important; visibility: hidden !important; }
+    footer, #MainMenu, div[data-testid="stStatusWidget"] { display: none !important; visibility: hidden !important; }
+    a[href*="streamlit.io"], div[class*="viewerBadge"] { display: none !important; visibility: hidden !important; }
 
     .top-bar-lujo {
         display: flex;
