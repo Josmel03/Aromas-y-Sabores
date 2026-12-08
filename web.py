@@ -322,6 +322,7 @@ ruta_bd = os.path.abspath("Proyecto.accdb")
 ARCHIVO_WEB_CACHE = "datos_web.json"
 CARPETA_FOTOS = "Fotos_Carta"
 GMAIL_DESTINO = "joseepachas@gmail.com"
+TELEFONO_WHATSAPP = "34670000000"
 os.makedirs(CARPETA_FOTOS, exist_ok=True)
 FICHAS_DETALLE = {
     "brunch clásico": {
@@ -581,7 +582,7 @@ def notificar_reserva_gmail(cliente, puesto_lbl, fecha_str, hora_str, experienci
     except Exception:
         pass
     if not clave_smtp:
-        return False
+        return False, "Pulsa 'Save changes' en Settings -> Secrets de Streamlit Cloud."
     try:
         msg = EmailMessage()
         msg["Subject"] = f"📅 Nueva Reserva Web: {cliente} ({fecha_str} {hora_str})"
@@ -597,9 +598,9 @@ def notificar_reserva_gmail(cliente, puesto_lbl, fecha_str, hora_str, experienci
         with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
             smtp.login(GMAIL_DESTINO, clave_smtp.replace(" ", ""))
             smtp.send_message(msg)
-        return True
-    except Exception:
-        return False
+        return True, "Correo enviado."
+    except Exception as e:
+        return False, f"Error SMTP: {e}"
 def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
     ficha = obtener_ficha_producto(nombre, categoria)
     items_li = "".join(["<li>" + v + "</li>" for v in ficha["vinetas"]])
@@ -668,7 +669,7 @@ productos = datos_web["productos"]
 puestos = datos_web["puestos"]
 
 msg_wa = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto de coworking.")
-st.markdown(f'<a class="btn-whatsapp-float" href="https://wa.me{msg_wa}" target="_blank">{T["wa_btn"]}</a>', unsafe_allow_html=True)
+st.markdown(f'<a class="btn-whatsapp-float" href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={msg_wa}" target="_blank" rel="noopener noreferrer">{T["wa_btn"]}</a>', unsafe_allow_html=True)
 
 st.markdown(f"""
 <div class="hero-lujo">
@@ -806,10 +807,17 @@ with tab3:
                 except Exception as e:
                     st.error(f"Error al guardar reserva: {e}")
             else:
-                notificar_reserva_gmail(nom_cliente_w, puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
+                ok_mail, err_mail = notificar_reserva_gmail(nom_cliente_w, puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
                 wa_res = quote(f"Hola Aromas y Sabores, acabo de reservar:\n• Cliente: {nom_cliente_w}\n• Zona/Puesto: {puesto_sel_lbl}\n• Fecha y Hora: {fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w}\n• Experiencia: {experiencia_w}")
                 st.success(f"🎉 ¡Solicitud recibida para **{nom_cliente_w}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp en unos minutos.")
-                st.markdown(f"[📲 Enviar comprobante directo por WhatsApp al local](https://wa.me{wa_res})")
+                if not ok_mail:
+                    st.warning(f"⚠️ Aviso correo: {err_mail}")
+                st.markdown(
+                    f'<a href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={wa_res}" target="_blank" rel="noopener noreferrer" '
+                    f'style="display:inline-block; background-color:#25D366; color:#FFFFFF; font-weight:800; padding:12px 20px; border-radius:10px; text-decoration:none; margin-top:6px;">'
+                    f'📲 Enviar comprobante directo por WhatsApp al local</a>',
+                    unsafe_allow_html=True
+                )
 with tab4:
     st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
     e1, e2 = st.columns(2)
