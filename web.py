@@ -515,6 +515,21 @@ def cargar_datos_locales_o_nube():
 
 @st.cache_data(show_spinner=False)
 def imagen_local_a_base64(ruta_archivo):
+    try:
+        import cv2
+        img = cv2.imread(ruta_archivo)
+        if img is not None:
+            h, w = img.shape[:2]
+            if w > 480:
+                nuevo_h = int(h * (480 / w))
+                img = cv2.resize(img, (480, nuevo_h), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
+            if ok:
+                datos = base64.b64encode(buf.tobytes()).decode("utf-8")
+                return f"data:image/jpeg;base64,{datos}"
+    except Exception:
+        pass
+
     ext = os.path.splitext(ruta_archivo)[1].lower().replace(".", "")
     if ext == "jpg":
         ext = "jpeg"
@@ -590,7 +605,7 @@ def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
     items_li = "".join(["<li>" + v + "</li>" for v in ficha["vinetas"]])
     bloque_card = (
         f'<a class="card-link-instant" href="#{modal_id}">'
-        f'<div class="card-galeria"><img src="{foto_url}" alt="{nombre}">'
+        f'<div class="card-galeria"><img loading="lazy" src="{foto_url}" alt="{nombre}">'
         f'<div class="card-galeria-body"><h4>{nombre}</h4>'
         f'<span class="tag-oro">{categoria}</span>'
         f'<span class="precio-oro">{precio:.2f} €</span></div></div></a>'
@@ -600,7 +615,7 @@ def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
         f'<a class="modal-backdrop-close" href="#!"></a>'
         f'<div class="modal-instant-box">'
         f'<a class="modal-x-top" href="#!" title="Cerrar">✕</a>'
-        f'<div class="modal-instant-img-wrap"><img src="{foto_url}" alt="{nombre}"></div>'
+        f'<div class="modal-instant-img-wrap"><img loading="lazy" src="{foto_url}" alt="{nombre}"></div>'
         f'<span class="tag-oro">{categoria}</span>'
         f'<span class="precio-oro" style="font-size:24px;">{precio:.2f} €</span>'
         f'<h2 style="font-family:Cormorant Garamond,serif; font-size:36px; margin:10px 0 4px 0; color:#FFFFFF;">{nombre}</h2>'
@@ -697,7 +712,7 @@ with tab1:
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("<div class='sec-kicker'>GALERÍA DE IMÁGENES & SELECCIÓN (TOCA UNA FOTO)</div><h2 class='sec-h2'>Nuestros Impresibles</h2>", unsafe_allow_html=True)
+    st.markdown("<div class='sec-kicker'>GALERÍA DE IMÁGENES & SELECCIÓN (TOCA UNA FOTO)</div><h2 class='sec-h2'>Nuestros Imprescindibles</h2>", unsafe_allow_html=True)
     galeria_items = (
         {"id": "gal_1", "nombre": "Brunch Clásico", "categoria": "Brunch", "precio": 10.20, "imagen": ""},
         {"id": "gal_2", "nombre": "Flat White", "categoria": "Café Especial", "precio": 3.20, "imagen": "Flat White.jpg"},
@@ -711,12 +726,13 @@ with tab1:
 
 with tab2:
     st.markdown("<div class='sec-kicker'>NUESTRAS CARTAS (TOCA CUALQUIER FOTO PARA VER DETALLE)</div><h2 class='sec-h2'>Carta Digital — Aromas y Sabores</h2>", unsafe_allow_html=True)
-    categorias_w = ["Todas las secciones"] + sorted(list({p["categoria"] for p in productos if p.get("categoria")}))
+    lista_cats_unicas = sorted(list({p["categoria"] for p in productos if p.get("categoria")}))
+    categorias_w = lista_cats_unicas + ["Todas las secciones"]
     fc1, fc2 = st.columns(2)
-    cat_elegida = fc1.selectbox("Filtrar por sección", categorias_w)
+    cat_elegida = fc1.selectbox("Filtrar por sección", categorias_w, index=0)
     busqueda_w = fc2.text_input("Buscar producto", placeholder="Ej. Espresso, Brunch, Tostada, Tarta, Cóctel...")
 
-    secciones_ver = categorias_w[1:] if cat_elegida == "Todas las secciones" else (cat_elegida,)
+    secciones_ver = lista_cats_unicas if (cat_elegida == "Todas las secciones" or busqueda_w.strip()) else (cat_elegida,)
     for sec in secciones_ver:
         prods_sec = [
             p for p in productos
