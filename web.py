@@ -2,808 +2,458 @@ import streamlit as st
 import os
 import json
 import base64
-from urllib.parse import quote
-from datetime import datetime
+import urllib.parse
+from datetime import datetime, timedelta
 
 try:
-    import pyodbc
-    TIENE_PYODBC = True
+    if os.name == "nt":
+        import pyodbc
+        TIENE_PYODBC = True
+    else:
+        TIENE_PYODBC = False
 except Exception:
     TIENE_PYODBC = False
 
-st.set_page_config(page_title="Aromas y Sabores — Coffee, Brunch, Coworking & Tardeo Granada", page_icon="🐼", layout="wide")
+st.set_page_config(page_title="Aromas y Sabores — Coffee, Brunch & Coworking", page_icon="🐼", layout="wide")
 
+ruta_bd = os.path.abspath("Proyecto.accdb")
+CARPETA_FOTOS = "Fotos_Carta"
+ARCHIVO_RESERVAS_NUBE = "reservas_web.json"
+TELEFONO_WHATSAPP = "34600000000"
+
+def conectar():
+    if not TIENE_PYODBC or not os.path.exists(ruta_bd):
+        return None
+    return pyodbc.connect(r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};" f"DBQ={ruta_bd};")
+
+@st.cache_data(show_spinner=False)
+def obtener_imagen_b64_cacheada(nombre_producto):
+    if not os.path.isdir(CARPETA_FOTOS):
+        return None
+    objetivo = nombre_producto.strip().lower()
+    for archivo in os.listdir(CARPETA_FOTOS):
+        base, ext = os.path.splitext(archivo)
+        if ext.lower() in (".jpg", ".jpeg", ".png", ".webp") and base.strip().lower() == objetivo:
+            ruta = os.path.join(CARPETA_FOTOS, archivo)
+            try:
+                with open(ruta, "rb") as f:
+                    b64 = base64.b64encode(f.read()).decode("utf-8")
+                mime = "image/png" if ext.lower() == ".png" else ("image/webp" if ext.lower() == ".webp" else "image/jpeg")
+                return f"data:{mime};base64,{b64}"
+            except Exception:
+                return None
+    return None
+
+def leer_json_seguro(ruta, defecto):
+    if not os.path.exists(ruta):
+        return defecto
+    try:
+        with open(ruta, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception:
+        return defecto
+
+def guardar_json_seguro(ruta, datos):
+    try:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(datos, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
 st.markdown("""
 <style>
-    @import url('https://googleapis.com');
-
     .stApp {
         background-color: #0D0D0D !important;
         color: #F5F5F5 !important;
-        font-family: 'Montserrat', sans-serif !important;
+        font-family: 'Georgia', serif;
     }
     header[data-testid="stHeader"] { background: transparent !important; }
-
-    .top-bar-lujo {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 16px 30px;
-        background-color: #141414;
-        border-bottom: 2px solid #C5A059;
-        border-radius: 14px;
-        margin-bottom: 22px;
-    }
-    .brand-lujo {
-        font-family: 'Cormorant Garamond', serif;
-        font-size: 32px;
-        font-weight: 700;
-        color: #FFFFFF !important;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-    }
-    .brand-sub {
-        color: #C5A059 !important;
+    .top-bar {
+        text-align: center;
         font-size: 12px;
-        font-weight: 700;
         letter-spacing: 3px;
+        color: #C5A059;
+        padding: 8px 0;
+        border-bottom: 1px solid #262626;
+        margin-bottom: 24px;
         text-transform: uppercase;
     }
-
-    .hero-lujo {
-        background: linear-gradient(135deg, #161616 0%, #1F2620 55%, #121212 100%);
-        padding: 60px 38px;
+    .hero-box {
+        background: linear-gradient(135deg, #161616 0%, #1E1C18 100%);
+        border: 1px solid #332B1D;
         border-radius: 22px;
-        border: 1px solid #C5A059;
-        border-bottom: 6px solid #2E7D32;
+        padding: 48px 32px;
         text-align: center;
         margin-bottom: 28px;
-        box-shadow: 0 18px 45px rgba(0,0,0,0.75);
+        box-shadow: 0 12px 35px rgba(0,0,0,0.65);
     }
-    .hero-kicker {
-        color: #C5A059 !important;
+    .hero-sub {
+        color: #C5A059;
         font-size: 13px;
-        font-weight: 700;
-        letter-spacing: 4px;
+        letter-spacing: 3.5px;
         text-transform: uppercase;
         margin-bottom: 12px;
+        font-family: sans-serif;
+        font-weight: 700;
     }
-    .hero-lujo h1 {
-        font-family: 'Cormorant Garamond', serif !important;
+    .hero-title {
         color: #FFFFFF !important;
-        font-size: 54px !important;
-        font-weight: 700 !important;
+        font-size: 42px !important;
+        font-weight: 800 !important;
         margin: 0 0 14px 0 !important;
-        line-height: 1.1;
+        line-height: 1.15;
     }
-    .hero-lujo p {
-        color: #D8D8D8 !important;
-        font-size: 17px !important;
-        max-width: 780px;
-        margin: 0 auto;
-        line-height: 1.7;
-    }
-
-    .sec-kicker {
-        color: #C5A059 !important;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        margin-bottom: 2px;
-    }
-    .sec-h2 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #FFFFFF !important;
-        font-size: 38px !important;
-        font-weight: 700 !important;
-        margin: 0 0 16px 0 !important;
-    }
-    .panel-lujo {
-        background-color: #161616;
-        color: #F5F5F5;
-        padding: 26px 28px;
-        border-radius: 18px;
-        border: 1px solid #2C2C2C;
-        border-left: 5px solid #C5A059;
-        box-shadow: 0 10px 28px rgba(0,0,0,0.5);
-        margin-bottom: 16px;
-        line-height: 1.7;
-    }
-    .panel-lujo h3, .panel-lujo h4 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #C5A059 !important;
-        font-size: 26px !important;
-        margin: 0 0 8px 0 !important;
-    }
-    .panel-lujo p, .panel-lujo b, .panel-lujo span { color: #EAEAEA !important; }
-    .card-link-instant {
-        text-decoration: none !important;
-        display: block;
-        margin-bottom: 18px;
-    }
-    .card-galeria {
-        background-color: #161616;
-        border-radius: 16px;
-        overflow: hidden;
-        border: 1px solid #2C2C2C;
-        border-bottom: 4px solid #2E7D32;
-        box-shadow: 0 8px 22px rgba(0,0,0,0.55);
-        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-        cursor: pointer;
-    }
-    .card-galeria:hover {
-        transform: translateY(-5px) scale(1.015);
-        border-color: #C5A059;
-        box-shadow: 0 14px 30px rgba(197, 160, 89, 0.28);
-    }
-    .card-galeria img { width: 100%; height: 215px; object-fit: cover; display: block; }
-    .card-galeria-body { padding: 16px 18px; }
-    .card-galeria-body h4 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #FFFFFF !important;
-        font-size: 23px !important;
-        margin: 0 0 6px 0 !important;
-    }
-    .tag-oro {
-        display: inline-block;
-        border: 1px solid #C5A059;
-        color: #C5A059 !important;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 20px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-right: 6px;
-    }
-    .precio-oro {
-        float: right;
-        color: #81C784 !important;
-        font-weight: 800;
-        font-size: 18px;
-    }
-
-    .modal-instant-overlay {
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        z-index: 99999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-    .modal-instant-overlay:target {
-        display: flex !important;
-    }
-    .modal-backdrop-close {
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0, 0, 0, 0.86);
-        backdrop-filter: blur(5px);
-        z-index: 1;
-        cursor: pointer;
-    }
-    .modal-instant-box {
-        background-color: #161616;
-        color: #F5F5F5;
-        border: 2px solid #C5A059;
-        border-radius: 22px;
+    .hero-desc {
+        color: #CCCCCC;
+        font-size: 16px;
         max-width: 720px;
-        width: 100%;
-        max-height: 90vh;
-        overflow-y: auto;
-        padding: 42px 30px 26px 30px;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.95);
-        position: relative;
-        z-index: 2;
+        margin: 0 auto;
+        line-height: 1.6;
+        font-family: sans-serif;
     }
-    .modal-x-top {
-        position: absolute;
-        top: 12px;
-        right: 16px;
-        width: 36px;
-        height: 36px;
-        line-height: 34px;
-        text-align: center;
-        border-radius: 50%;
-        background-color: #222222;
-        border: 1px solid #C5A059;
-        color: #C5A059 !important;
-        text-decoration: none !important;
-        font-size: 18px;
-        font-weight: 800;
-        transition: all 0.15s ease;
+    .kpi-card {
+        background-color: #171717;
+        border: 1px solid #2B2B2B;
+        border-top: 3px solid #C5A059;
+        border-radius: 16px;
+        padding: 22px;
+        margin-bottom: 22px;
+        box-shadow: 0 6px 20px rgba(0,0,0,0.5);
     }
-    .modal-x-top:hover {
-        background-color: #C5A059;
-        color: #0D0D0D !important;
-    }
-    .modal-instant-img-wrap {
-        background-color: #0B0B0B;
-        border-radius: 14px;
-        border: 1px solid #2A2A2A;
-        padding: 10px;
-        text-align: center;
-        margin-bottom: 16px;
-    }
-    .modal-instant-img-wrap img {
-        max-width: 100%;
-        max-height: 350px;
-        object-fit: contain;
-        border-radius: 10px;
-    }
-    .modal-sugerencia {
-        font-style: italic;
-        color: #E5C98B !important;
-        font-size: 15px;
-        margin: 8px 0 14px 0;
-        line-height: 1.55;
-    }
-    .modal-vinetas-box {
-        background-color: #1F1F1F;
-        border-left: 4px solid #2E7D32;
-        border-radius: 12px;
-        padding: 14px 18px;
-        margin-bottom: 18px;
-    }
-    .modal-vinetas-box ul { margin: 8px 0 0 0; padding-left: 20px; }
-    .modal-vinetas-box li { color: #EAEAEA !important; font-size: 15px; margin-bottom: 6px; line-height: 1.5; }
-    .btn-cerrar-modal {
-        display: block;
-        text-align: center;
-        background-color: #2E7D32;
-        color: #FFFFFF !important;
-        text-decoration: none !important;
-        font-weight: 800;
-        padding: 12px;
-        border-radius: 10px;
-        border: 1px solid #C5A059;
-        letter-spacing: 1px;
-    }
-    .btn-cerrar-modal:hover { background-color: #C5A059; color: #0D0D0D !important; }
+    .kpi-card h4 { color: #C5A059 !important; margin: 0 0 8px 0 !important; font-family: sans-serif; font-size: 16px; }
+    .kpi-card .num { color: #FFFFFF !important; font-size: 24px; font-weight: 800; font-family: sans-serif; }
+    .kpi-card p { color: #AAAAAA; font-size: 13px; margin: 6px 0 0 0; font-family: sans-serif; }
 
-    button[data-baseweb="tab"] p { color: #FFFFFF !important; font-weight: 700; font-size: 15px; letter-spacing: 1px; }
-    button[data-baseweb="tab"][aria-selected="true"] { border-bottom-color: #C5A059 !important; }
-    div[data-testid="stForm"] {
-        background-color: #161616 !important;
-        color: #FFFFFF !important;
-        border-radius: 18px !important;
-        padding: 28px !important;
-        border: 1px solid #C5A059 !important;
+    .item-card {
+        background-color: #161616;
+        border: 1px solid #2A2A2A;
+        border-left: 5px solid #C5A059;
+        border-radius: 14px;
+        padding: 18px;
+        margin-bottom: 16px;
+        transition: transform 0.2s ease;
     }
-    div[data-testid="stForm"] label, div[data-testid="stForm"] p,
-    div[data-testid="stSelectbox"] > label p, div[data-testid="stTextInput"] > label p,
-    div[data-testid="stRadio"] label p { color: #F5F5F5 !important; font-weight: 600; }
-    input, div[data-baseweb="select"] > div { background-color: #222222 !important; color: #FFFFFF !important; border-color: #444444 !important; }
-    div[data-testid="stFormSubmitButton"] > button, div.stButton > button {
+    .item-card h4 { color: #FFFFFF !important; margin: 0 0 6px 0 !important; font-size: 18px; font-family: sans-serif; }
+    .item-card .precio { color: #C5A059 !important; font-weight: 800; font-size: 17px; font-family: sans-serif; }
+    .item-card p { color: #BBBBBB; font-size: 14px; margin: 8px 0 0 0; font-family: sans-serif; line-height: 1.45; }
+
+    div[data-testid="stForm"] {
+        background-color: #181818 !important;
+        border: 2px solid #C5A059 !important;
+        border-radius: 18px !important;
+        padding: 24px !important;
+    }
+    div[data-testid="stForm"] label p, div[data-testid="stForm"] p, div[data-testid="stForm"] span {
+        color: #F5F5F5 !important;
+        font-family: sans-serif !important;
+    }
+    input, div[data-baseweb="select"] > div, div[data-baseweb="base-input"], div[data-baseweb="input"] {
+        background-color: #262626 !important;
+        color: #FFFFFF !important;
+        -webkit-text-fill-color: #FFFFFF !important;
+    }
+    div.stButton > button, div[data-testid="stFormSubmitButton"] > button {
         background-color: #2E7D32 !important;
         color: #FFFFFF !important;
         font-weight: 700 !important;
-        letter-spacing: 1px;
         border-radius: 10px !important;
-        padding: 12px 18px !important;
-        border: 1px solid #C5A059 !important;
+        border: none !important;
+        padding: 10px 16px !important;
+        width: 100% !important;
+        font-family: sans-serif !important;
     }
-    div[data-testid="stFormSubmitButton"] > button:hover, div.stButton > button:hover { background-color: #C5A059 !important; color: #0D0D0D !important; }
-    div[data-testid="stFormSubmitButton"] > button *, div.stButton > button * { color: #FFFFFF !important; }
-
-    .btn-whatsapp-float {
+    div.stButton > button:hover, div[data-testid="stFormSubmitButton"] > button:hover {
+        background-color: #1B5E20 !important;
+    }
+    .whatsapp-float {
         position: fixed;
-        bottom: 24px;
-        right: 24px;
+        bottom: 22px;
+        right: 22px;
         background-color: #25D366;
         color: #FFFFFF !important;
-        padding: 14px 22px;
+        padding: 12px 20px;
         border-radius: 50px;
         font-weight: 800;
-        font-size: 15px;
-        text-decoration: none !important;
-        box-shadow: 0 8px 25px rgba(0,0,0,0.6);
+        font-family: sans-serif;
+        font-size: 14px;
+        text-decoration: none;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.5);
         z-index: 9999;
-        border: 2px solid #FFFFFF;
     }
-    .btn-whatsapp-float:hover { transform: scale(1.05); }
 </style>
 """, unsafe_allow_html=True)
-ruta_bd = os.path.abspath("Proyecto.accdb")
-ARCHIVO_WEB_CACHE = "datos_web.json"
-CARPETA_FOTOS = "Fotos_Carta"
-os.makedirs(CARPETA_FOTOS, exist_ok=True)
+CARTA_RESPALDO = [
+    ("Espresso", "Café", 1.80, "Extracción intensa de grano 100% Arábica de tueste natural."),
+    ("Cortado", "Café", 1.90, "Espresso equilibrado con un toque sedoso de leche vaporizada."),
+    ("Café con Leche", "Café", 2.10, "Clásico cremoso preparado con leche fresca vaporizada."),
+    ("Americano", "Café", 2.00, "Espresso largo suavizado con agua filtrada a temperatura óptima."),
+    ("Cappuccino", "Café Especial", 2.60, "Espresso, leche cremada y capa densa de espuma aterciopelada."),
+    ("Flat White", "Café Especial", 2.80, "Doble ristretto con microespuma fina y sabor profundo."),
+    ("Café Bombón", "Café Especial", 2.50, "Espresso sobre base dulce de leche condensada."),
+    ("Dirty Chai Latte", "Café Especial", 3.40, "Té chai especiado con leche cremosa y un shot de espresso."),
+    ("Cold Brew", "Café Especial", 3.20, "Infusión en frío durante 16 horas, notas dulces y baja acidez."),
+    ("Batch Brew", "Café Especial", 2.90, "Café de filtro de origen único recién infusionado."),
+    ("Espresso Tonic", "Café Premium", 3.60, "Doble espresso sobre tónica premium con hielo y twist cítrico."),
+    ("Café Irlandés", "Café Premium", 5.50, "Espresso caliente, whisky irlandés, azúcar moreno y nata montada."),
+    ("Tostada Gratinado", "Tostada", 4.20, "Pan masa madre con tomate natural, queso fundido y orégano."),
+    ("Tostada Mediterránea", "Tostada", 4.80, "Tomate triturado, AOVE virgen extra, queso fresco y aceitunas."),
+    ("Tostada Queso de Cabra, Nueces y Miel", "Tostada", 5.40, "Medallón de cabra templado, nueces crujientes y miel de la Alpujarra."),
+    ("Tostada Aguacate y Huevo Poché", "Tostada", 6.20, "Aguacate maduro, huevo poché a baja temperatura y semillas."),
+    ("Tostada Crema de Aguacate y Mango", "Tostada", 5.90, "Crema suave de aguacate con dados frescos de mango y lima."),
+    ("Tostada Ibérica", "Tostada", 6.50, "Jamón ibérico de bellota sobre tomate rallado y AOVE."),
+    ("Tostada Alpujarreña", "Tostada", 6.40, "Jamón serrano, queso curado y toque tradicional granadino."),
+    ("Brunch Clásico", "Brunch", 10.20, "Café a elegir + Tostada Gratinado + Tarta de Queso."),
+    ("Brunch Mediterráneo", "Brunch", 11.60, "Cold Brew / Espresso Tonic + Tostada Mediterránea + Tarta de Limón."),
+    ("Brunch Dulce", "Brunch", 11.80, "Bombón / Dirty Chai + Tostada Queso de Cabra + Tarta Tres Leches."),
+    ("Brunch Eggs Style", "Brunch", 12.80, "Flat White / Cappuccino + Tostada Aguacate y Huevo Poché + Brownie."),
+    ("Brunch Saludable", "Brunch", 12.20, "Batch Brew / Americano + Tostada Aguacate y Mango + Tarta de Limón."),
+    ("Brunch Dublin Velvet", "Brunch", 15.40, "Café Irlandés + Tostada Ibérica/Alpujarreña + Tarta 3 Chocolates."),
+    ("Tarta de Queso", "Postre", 4.50, "Cremosa al horno con base crujiente de galleta artesanal."),
+    ("Tarta de Limón y Merengue", "Postre", 4.60, "Crema cítrica fresca coronada con merengue tostado."),
+    ("Tarta Tres Leches", "Postre", 4.80, "Bizcocho esponjoso bañado en tres leches con toque de canela."),
+    ("Tarta 3 Chocolates", "Postre", 4.90, "Tres capas de chocolate negro, con leche y blanco."),
+    ("Brownie de Chocolate y Nueces", "Postre", 4.40, "Bizcocho intenso de cacao templado con nueces tostadas."),
+    ("Copa de Helado", "Postre", 3.90, "Dos bolas artesanales a elegir con barquillo crujiente."),
+    ("Vino Rioja Crianza", "Vino", 3.50, "Copa de tinto equilibrado con crianza en barrica de roble."),
+    ("Vino Verdejo Rueda", "Vino", 3.40, "Copa de blanco fresco, aromático y con notas frutales."),
+    ("Aperol Spritz", "Cóctel", 6.50, "Aperol, prosecco, soda y rodaja de naranja fresca."),
+    ("Mojito Clásico", "Cóctel", 6.80, "Ron blanco, hierbabuena fresca, lima natural y hielo picado."),
+    ("La Pausa entre Páginas", "L'Instant", 11.50, "1 bebida a elegir + 1 bocadillo gourmet L'Instant."),
+    ("Entre Líneas (2 Personas)", "L'Instant", 22.00, "2 bebidas + 2 bocadillos gourmet + 1 postre para compartir."),
+    ("El Último Capítulo (4 Personas)", "L'Instant", 42.00, "4 bebidas + 4 bocadillos gourmet + 2 postres artesanos.")
+]
 
-FICHAS_DETALLE = {
-    "brunch clásico": {
-        "sugerencia": "Pensado para quienes buscan el ritual matinal perfecto en Granada: reconfortante, equilibrado y con el aroma del café recién molido.",
-        "vinetas": [
-            "☕ Bebida caliente de especialidad: Café con Leche aterciopelado, Cortado o Espresso.",
-            "🥪 Tostada Gratinada en pan artesanal de masa madre con mezcla fundente de quesos.",
-            "🍰 Porción cremosa de Tarta de Queso horneada a baja temperatura con frutos rojos."
-        ]
-    },
-    "brunch mediterráneo": {
-        "sugerencia": "Un homenaje luminoso a los sabores del sur: notas cítricas, frescura herbal y extracción en frío para los días soleados.",
-        "vinetas": [
-            "🧊 Bebida refrescante de autor: Cold Brew macerado 16 horas o Espresso Tonic con piel de naranja.",
-            "🍅 Tostada Mediterránea con tomate natural rallado al momento, AOVE virgen extra y orégano fresco.",
-            "🍋 Tarta artesanal de Limón y Merengue italiano ligeramente caramelizado."
-        ]
-    },
-    "brunch dulce": {
-        "sugerencia": "Diseñado para paladares golosos que disfrutan del juego entre lo salado del queso curado y la dulzura floral de la miel de Granada.",
-        "vinetas": [
-            "🍯 Café Bombón intenso o Dirty Chai Latte con especias aromáticas y shot de espresso.",
-            "🧀 Tostada de Queso de Cabra fundido, nueces tostadas y miel pura de la Alpujarra.",
-            "🍨 Postre a elegir entre nuestra jugosa Tarta Tres Leches o Copa de Helado artesano."
-        ]
-    },
-    "brunch eggs style": {
-        "sugerencia": "Nuestro icono internacional para mañanas sin prisas: cremosidad, proteína y técnica barista en cada bocado.",
-        "vinetas": [
-            "🥛 Flat White con microespuma sedosa o Cappuccino tradicional espolvoreado con cacao.",
-            "🥑 Tostada rústica de aguacate Hass laminado, semillas tostadas y huevo poché al punto.",
-            "🍫 Brownie húmedo de chocolate negro 70% o Copa de Helado."
-        ]
-    },
-    "brunch saludable": {
-        "sugerencia": "Vitalidad en estado puro: ligero, vibrante y lleno de antioxidantes para cuidarte mientras disfrutas.",
-        "vinetas": [
-            "💧 Café filtrado Batch Brew de origen único (notas florales) o Café Americano.",
-            "🥭 Tostada fresca con crema suave de aguacate, dados de mango maduro y toque cítrico.",
-            "🍋 Porción ligera de Tarta de Limón y Merengue."
-        ]
-    },
-    "brunch dublin velvet": {
-        "sugerencia": "Nuestra propuesta más sofisticada y contundente, creada para celebrar una ocasión especial o regalarte un homenaje inolvidable.",
-        "vinetas": [
-            "🥃 Auténtico Café Irlandés con whiskey, azúcar moreno caramelizado y nata fría semimontada.",
-            "🥩 Tostada Ibérica de jamón curado sobre tomate natural o Tostada Alpujarreña.",
-            "🍫 Porción intensa de Tarta 3 Chocolates de textura fundente."
-        ]
-    },
-    "pausa entre páginas": {
-        "sugerencia": "El ritual individual de tardeo L'Instant: desconecta del reloj con un buen libro, una copa y bocados llenos de sabor.",
-        "vinetas": [
-            "🍷 1 bebida a elegir (copa de vino seleccionado, cóctel suave, café de especialidad o refresco).",
-            "🥖 1 bocadillo formato L'Instant recién horneado con relleno gourmet.",
-            "🫒 Pica-pica salado individual al centro.",
-            "🍫 Toque dulce final con trufa artesanal."
-        ]
-    },
-    "entre líneas": {
-        "sugerencia": "Pensado para compartir confidencias en pareja o con tu mejor compañía durante la hora dorada de la tarde.",
-        "vinetas": [
-            "🥂 2 bebidas a elegir de nuestra carta de tardeo, vinos o cafés especiales.",
-            "🥖 2 bocadillos enteros partidos en formato L'Instant para degustar ambos sabores.",
-            "🫒 Pica-pica gourmet al centro para compartir.",
-            "🍰 Postre artesanal para compartir (o individual) + trufas de cacao."
-        ]
-    },
-    "último capítulo": {
-        "sugerencia": "La experiencia social definitiva de L'Instant para grupos de 4 personas: abundancia, maridaje y sobremesa larga.",
-        "vinetas": [
-            "🍹 4 bebidas a elegir entre cócteles de autor, vinos, cervezas o cafés.",
-            "🥖 3 o 4 bocadillos enteros partidos en formato L'Instant al centro.",
-            "🧀 Doble ración de pica-pica variado para compartir.",
-            "🍰 2 postres artesanales a elegir + bandeja de trufas."
-        ]
-    },
-    "café espresso": {
-        "sugerencia": "La expresión más honesta del grano de especialidad: corto, vibrante y con una crema avellana persistente.",
-        "vinetas": [
-            "🌱 Grano 100% Arábica de tueste medio recién molido al segundo.",
-            "🍫 Perfil sensorial: cacao puro, avellana tostada y acidez limpia.",
-            "⚡ Ideal como impulso energético o broche tras el almuerzo."
-        ]
-    },
-    "flat white": {
-        "sugerencia": "El favorito de la casa: intensidad de doble ristretto abrazada por una leche vaporizada brillante y sedosa.",
-        "vinetas": [
-            "☕ Doble shot de ristretto extraído con precisión.",
-            "🥛 Microespuma fina que potencia el dulzor natural de la lactosa (o bebida vegetal).",
-            "🎨 Servido con arte latte por nuestros baristas."
-        ]
-    },
-    "café irlandés": {
-        "sugerencia": "Elegancia clásica en copa caliente: el contraste térmico entre el café espirituoso y la nata fría es pura magia.",
-        "vinetas": [
-            "☕ Doble espresso caliente de especialidad.",
-            "🥃 Whiskey irlandés seleccionado y azúcar moreno.",
-            "☁️ Coronado con una capa densa y fría de nata ligeramente montada."
-        ]
-    }
-}
-
-def obtener_ficha_producto(nombre_prod, categoria_prod=""):
-    nom_low = nombre_prod.lower().strip()
-    if nom_low in FICHAS_DETALLE:
-        return FICHAS_DETALLE[nom_low]
-    for clave, info in FICHAS_DETALLE.items():
-        if clave in nom_low:
-            return info
-    return {
-        "sugerencia": f"Una creación artesanal de Aromas y Sabores ({categoria_prod}) pensada para convertir tu visita en tu pausa favorita.",
-        "vinetas": [
-            f"✨ Especialidad: {nombre_prod}.",
-            "🌿 Elaborado al momento con materia prima fresca y de primera calidad.",
-            "🏡 Disponible para disfrutar en nuestro salón, zona coworking o para llevar."
-        ]
-    }
-def conectar():
-    return pyodbc.connect(r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};" f"DBQ={ruta_bd};")
-
-def limpiar_nombre_zona(id_puesto, zona_raw):
-    pid = str(id_puesto).upper()
-    z = str(zona_raw or "").strip()
-    if pid.startswith("CW") or "silencio" in z.lower() or "coworking" in z.lower():
-        return "Coworking"
-    return z or "Salón"
-
-def cargar_datos_locales_o_nube():
-    if TIENE_PYODBC and os.path.exists(ruta_bd):
+@st.cache_data(ttl=60, show_spinner=False)
+def cargar_datos_publicos():
+    conn = conectar()
+    if conn is not None:
         try:
-            c = conectar()
-            cur = c.cursor()
-            cur.execute("SELECT * FROM Productos ORDER BY Id_Producto")
-            cols = list(map(lambda d: d[0].lower(), cur.description))
-            idx_img = next((i for i, col in enumerate(cols) if col in ("imagen", "foto", "url_imagen", "img")), None)
-            prods_raw = cur.fetchall()
-            prods_lista = []
-            for pr in prods_raw:
-                fila = tuple(pr)
-                prods_lista.append({
-                    "id": fila[0],
-                    "nombre": str(fila[1]),
-                    "categoria": str(fila[2]) if len(fila) > 2 and fila[2] else "Especialidades",
-                    "precio": float(fila[3] or 0),
-                    "imagen": str(fila[idx_img] or "") if idx_img is not None else ""
-                })
-
-            cur.execute("SELECT Id_Puesto, Estado_Sesión, Hora_Entrada FROM Sesiones_Coworking WHERE Estado_Sesión IN ('Activa', 'Reservada')")
-            ses_activas = cur.fetchall()
-            hoy_fecha = datetime.now().date()
-            puestos_ocupados_o_res = {}
-            for s in ses_activas:
-                pid_s, est_s, h_ent = s[0], str(s[1]), s[2]
-                if est_s == "Activa":
-                    puestos_ocupados_o_res[pid_s] = "Ocupado"
-                elif est_s == "Reservada" and h_ent and h_ent.date() == hoy_fecha:
-                    if pid_s not in puestos_ocupados_o_res:
-                        puestos_ocupados_o_res[pid_s] = f"Reservado ({h_ent.strftime('%H:%M')})"
-
+            cur = conn.cursor()
+            cur.execute("SELECT Nombre, Categoria, Precio FROM Productos ORDER BY Id_Producto")
+            prods = [(str(r[0]), str(r[1] or "Carta"), float(r[2] or 0.0), "") for r in cur.fetchall()]
             cur.execute("SELECT Id_Puesto, Zona, Estado FROM Puestos_Coworking ORDER BY Id_Puesto")
-            puestos_lista = []
-            for p in cur.fetchall():
-                pid_p = p[0]
-                est_bd = str(p[2])
-                if est_bd != "Libre":
-                    estado_real = "Ocupado"
-                elif pid_p in puestos_ocupados_o_res:
-                    estado_real = puestos_ocupados_o_res[pid_p]
-                else:
-                    estado_real = "Libre"
-                puestos_lista.append({
-                    "id": pid_p,
-                    "zona": limpiar_nombre_zona(pid_p, p[1]),
-                    "estado": estado_real
-                })
-            c.close()
-
-            datos_sync = {"productos": prods_lista, "puestos": puestos_lista, "modo_vivo": True}
-            with open(ARCHIVO_WEB_CACHE, "w", encoding="utf-8") as f:
-                json.dump(datos_sync, f, ensure_ascii=False, indent=2)
-            return datos_sync
+            puestos = [(str(r[0]), str(r[1]), str(r[2])) for r in cur.fetchall()]
+            conn.close()
+            if prods:
+                return prods, puestos, True
         except Exception:
-            pass
+            try:
+                conn.close()
+            except Exception:
+                pass
+    puestos_nube = [(f"CW-{i:02d}", "Coworking", "Libre") for i in range(1, 13)] + [(f"SL-{i:02d}", "Salón", "Libre") for i in range(1, 11)]
+    return CARTA_RESPALDO, puestos_nube, False
 
-    if os.path.exists(ARCHIVO_WEB_CACHE):
-        try:
-            with open(ARCHIVO_WEB_CACHE, "r", encoding="utf-8") as f:
-                d = json.load(f)
-                d["modo_vivo"] = False
-                for pt in d.get("puestos", ()):
-                    pt["zona"] = limpiar_nombre_zona(pt.get("id", ""), pt.get("zona", ""))
-                return d
-        except Exception:
-            pass
+productos_lista, puestos_lista, conectado_local = cargar_datos_publicos()
+cw_libres = [p for p in puestos_lista if "coworking" in p[1].lower() and p[2] == "Libre"]
+sl_libres = [p for p in puestos_lista if "salón" in p[1].lower() or "salon" in p[1].lower() and p[2] == "Libre"]
+etiqueta_estado = "🟢 EN VIVO LOCAL" if conectado_local else "🌐 ONLINE 24/7"
+if "seccion_web" not in st.session_state:
+    st.session_state.seccion_web = "EXPERIENCIA"
 
-    return {"modo_vivo": False, "puestos": [], "productos": []}
-
-def imagen_local_a_base64(ruta_archivo):
-    ext = os.path.splitext(ruta_archivo)[1].lower().replace(".", "")
-    if ext == "jpg":
-        ext = "jpeg"
-    if ext not in ("jpeg", "png", "webp", "gif"):
-        ext = "jpeg"
-    with open(ruta_archivo, "rb") as f:
-        datos = base64.b64encode(f.read()).decode("utf-8")
-    return f"data:image/{ext};base64,{datos}"
-
-def obtener_foto_web(nombre_prod, valor_bd_img=""):
-    val_bd = str(valor_bd_img or "").strip()
-    if val_bd:
-        if val_bd.startswith("http://") or val_bd.startswith("https://"):
-            return val_bd
-        for candidata in (os.path.join(CARPETA_FOTOS, val_bd), val_bd):
-            if os.path.exists(candidata) and os.path.isfile(candidata):
-                return imagen_local_a_base64(candidata)
-            for ext in (".jpg", ".jpeg", ".png", ".webp"):
-                if os.path.exists(candidata + ext):
-                    return imagen_local_a_base64(candidata + ext)
-
-    if os.path.exists(CARPETA_FOTOS):
-        archivos = os.listdir(CARPETA_FOTOS)
-        nom_low = nombre_prod.lower().strip()
-        for arch in archivos:
-            base_arch = os.path.splitext(arch)[0].lower().strip()
-            if base_arch == nom_low:
-                return imagen_local_a_base64(os.path.join(CARPETA_FOTOS, arch))
-        for arch in archivos:
-            base_arch = os.path.splitext(arch)[0].lower().strip()
-            if len(base_arch) >= 4 and (base_arch in nom_low or nom_low in base_arch):
-                return imagen_local_a_base64(os.path.join(CARPETA_FOTOS, arch))
-
-    svg_panda = (
-        "<svg xmlns='http://w3.org' width='400' height='220'>"
-        "<rect width='100%' height='100%' fill='#1A1A1A'/>"
-        "<text x='50%' y='46%' dominant-baseline='middle' text-anchor='middle' font-size='44'>🐼</text>"
-        "<text x='50%' y='76%' dominant-baseline='middle' text-anchor='middle' fill='#C5A059' font-family='serif' font-size='18' font-weight='bold'>Aromas y Sabores</text>"
-        "</svg>"
-    )
-    return "data:image/svg+xml;base64," + base64.b64encode(svg_panda.encode("utf-8")).decode("utf-8")
-
-def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
-    ficha = obtener_ficha_producto(nombre, categoria)
-    items_li = "".join(["<li>" + v + "</li>" for v in ficha["vinetas"]])
-    bloque_card = (
-        f'<a class="card-link-instant" href="#{modal_id}">'
-        f'<div class="card-galeria"><img src="{foto_url}" alt="{nombre}">'
-        f'<div class="card-galeria-body"><h4>{nombre}</h4>'
-        f'<span class="tag-oro">{categoria}</span>'
-        f'<span class="precio-oro">{precio:.2f} €</span></div></div></a>'
-    )
-    bloque_modal = (
-        f'<div id="{modal_id}" class="modal-instant-overlay">'
-        f'<a class="modal-backdrop-close" href="#!"></a>'
-        f'<div class="modal-instant-box">'
-        f'<a class="modal-x-top" href="#!" title="Cerrar">✕</a>'
-        f'<div class="modal-instant-img-wrap"><img src="{foto_url}" alt="{nombre}"></div>'
-        f'<span class="tag-oro">{categoria}</span>'
-        f'<span class="precio-oro" style="font-size:24px;">{precio:.2f} €</span>'
-        f'<h2 style="font-family:Cormorant Garamond,serif; font-size:36px; margin:10px 0 4px 0; color:#FFFFFF;">{nombre}</h2>'
-        f'<div class="modal-sugerencia">✨ {ficha["sugerencia"]}</div>'
-        f'<div class="modal-vinetas-box">'
-        f'<b style="color:#C5A059; font-size:13px; letter-spacing:1.5px; text-transform:uppercase;">Qué incluye / Elaboración:</b>'
-        f'<ul>{items_li}</ul></div>'
-        f'<a class="btn-cerrar-modal" href="#!">✕ CERRAR FICHA</a>'
-        f'</div></div>'
-    )
-    return bloque_card + bloque_modal
-TEXTOS = {
-    "ES": {
-        "kicker": "GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & TARDEO",
-        "hero_t": "Café, brunch y buena compañía, el trío perfecto.",
-        "hero_sub": "“Tu pausa favorita”. Aromas y Sabores es el acercamiento más placentero a un concepto donde la gastronomía de autor, el café de especialidad y un espacio coworking inspirador se unen en el centro de Granada.",
-        "tabs": ["✨ EXPERIENCIA & GALERÍA", "📖 NUESTRA CARTA", "📅 RESERVAS", "📖 L'INSTANT & COWORKING", "📍 LOCALIZACIÓN"],
-        "wa_btn": "💬 Reserva por WhatsApp"
-    },
-    "EN": {
-        "kicker": "GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & LOUNGE",
-        "hero_t": "Coffee, brunch and great company, the perfect trio.",
-        "hero_sub": "“Your favorite break”. Aromas y Sabores brings together signature brunch, specialty coffee, and an inspiring coworking space right in the heart of Granada.",
-        "tabs": ["✨ EXPERIENCE & GALLERY", "📖 OUR MENU", "📅 RESERVATIONS", "📖 L'INSTANT & COWORKING", "📍 LOCATION"],
-        "wa_btn": "💬 Book via WhatsApp"
-    }
-}
-
-col_nav1, col_nav2 = st.columns((4, 1))
-with col_nav1:
-    st.markdown("""
-    <div class="top-bar-lujo">
-        <div>
-            <div class="brand-lujo">🐼 AROMAS Y SABORES</div>
-            <div class="brand-sub">“Tu pausa favorita” • Granada</div>
-        </div>
-    </div>
-    """, unsafe_allow_html=True)
-with col_nav2:
-    idioma = st.radio("Idioma", ("ES", "EN"), horizontal=True)
-
-T = TEXTOS[idioma]
-datos_web = cargar_datos_locales_o_nube()
-productos = datos_web["productos"]
-puestos = datos_web["puestos"]
-
-msg_wa = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto de coworking.")
-st.markdown(f'<a class="btn-whatsapp-float" href="https://wa.me{msg_wa}" target="_blank">{T["wa_btn"]}</a>', unsafe_allow_html=True)
-
-st.markdown(f"""
-<div class="hero-lujo">
-    <div class="hero-kicker">{T['kicker']}</div>
-    <h1>{T['hero_t']}</h1>
-    <p>{T['hero_sub']}</p>
+st.markdown("""
+<div class="top-bar">“TU PAUSA FAVORITA” • GRANADA</div>
+<div class="hero-box">
+    <div class="hero-sub">GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & TARDEO</div>
+    <h1 class="hero-title">Café, brunch y buena compañía, el trío perfecto.</h1>
+    <p class="hero-desc">“Tu pausa favorita”. Aromas y Sabores es el acercamiento más placentero a un concepto donde la gastronomía de autor, el café de especialidad y un espacio coworking inspirador se unen en el centro de Granada.</p>
 </div>
 """, unsafe_allow_html=True)
 
-def es_puesto_coworking(p):
-    pid = str(p.get("id", "")).upper()
-    zona = str(p.get("zona", "")).lower()
-    return pid.startswith("CW") or "coworking" in zona
+k1, k2, k3 = st.columns(3)
+with k1:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <h4>💻 Coworking ({etiqueta_estado})</h4>
+        <div class="num">{len(cw_libres)} puestos libres</div>
+        <p>Fibra óptica + Enchufes individuales</p>
+    </div>
+    """, unsafe_allow_html=True)
+with k2:
+    st.markdown(f"""
+    <div class="kpi-card">
+        <h4>🪑 Salón & Brunch ({etiqueta_estado})</h4>
+        <div class="num">{len(sl_libres)} mesas libres</div>
+        <p>Sin límite de estancia en zona salón</p>
+    </div>
+    """, unsafe_allow_html=True)
+with k3:
+    st.markdown("""
+    <div class="kpi-card">
+        <h4>🍸 Tardeo & L'Instant</h4>
+        <div class="num">Desde 11,50 €</div>
+        <p>Maridaje, bocadillos de autor y coctelería</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-@st.fragment(run_every="3s")
-def disponibilidad_en_vivo():
-    d_act = cargar_datos_locales_o_nube()
-    pts = d_act["puestos"]
-    cw_l = sum(1 for p in pts if p["estado"] == "Libre" and es_puesto_coworking(p))
-    sl_l = sum(1 for p in pts if p["estado"] == "Libre" and not es_puesto_coworking(p))
-    tag_vivo = "🟢 EN VIVO" if d_act.get("modo_vivo") else "🌐 ONLINE 24/7"
+nav1, nav2, nav3, nav4, nav5 = st.columns(5)
+if nav1.button("✨ EXPERIENCIA & GALERÍA"):
+    st.session_state.seccion_web = "EXPERIENCIA"
+    st.rerun()
+if nav2.button("📖 NUESTRA CARTA"):
+    st.session_state.seccion_web = "CARTA"
+    st.rerun()
+if nav3.button("📅 RESERVAS"):
+    st.session_state.seccion_web = "RESERVAS"
+    st.rerun()
+if nav4.button("🥂 L'INSTANT & COWORKING"):
+    st.session_state.seccion_web = "LINSTANT"
+    st.rerun()
+if nav5.button("📍 LOCALIZACIÓN"):
+    st.session_state.seccion_web = "LOCALIZACION"
+    st.rerun()
 
-    k1, k2, k3 = st.columns(3)
-    k1.markdown(f"<div class='panel-lujo'><h4>💻 Coworking ({tag_vivo})</h4><b style='font-size:24px; color:#81C784 !important;'>{cw_l} puestos libres</b><br><span>Fibra óptica + Enchufes individuales</span></div>", unsafe_allow_html=True)
-    k2.markdown(f"<div class='panel-lujo'><h4>🪑 Salón & Brunch ({tag_vivo})</h4><b style='font-size:24px; color:#81C784 !important;'>{sl_l} mesas libres</b><br><span>Sin límite de estancia en zona salón</span></div>", unsafe_allow_html=True)
-    k3.markdown("<div class='panel-lujo'><h4>🍸 Tardeo & L'Instant</h4><b style='font-size:22px; color:#C5A059 !important;'>Desde 11,50 €</b><br><span>Maridaje, bocadillos de autor y coctelería</span></div>", unsafe_allow_html=True)
-
-disponibilidad_en_vivo()
-st.markdown("<br>", unsafe_allow_html=True)
-
-tab1, tab2, tab3, tab4, tab5 = st.tabs(T["tabs"])
-with tab1:
-    c_es1, c_es2 = st.columns(2)
-    with c_es1:
+st.markdown("---")
+sec = st.session_state.seccion_web
+if sec == "EXPERIENCIA":
+    st.subheader("✨ Nuestra Filosofía & Galería")
+    c_e1, c_e2 = st.columns(2)
+    with c_e1:
         st.markdown("""
-        <div class="panel-lujo">
-            <div class="sec-kicker">DISFRUTANDO SABORES</div>
-            <h3>Nos vas a querer mucho.</h3>
-            <p>En <b>Aromas y Sabores</b> encontrarás exquisitez en la calidad de nuestra materia prima: cafés de especialidad seleccionados, tostadas gourmet, repostería artesanal y packs Brunch pensados para cada momento del día.</p>
+        <div class="item-card">
+            <h4>☕ Café de Especialidad en Granada</h4>
+            <p>Seleccionamos lotes 100% Arábica de tueste natural para ofrecer espressos equilibrados, flat whites sedosos y extracciones en frío de 16 horas.</p>
+        </div>
+        <div class="item-card">
+            <h4>💻 Coworking Sin Prisas</h4>
+            <p>12 puestos equipados con enchufes individuales, WiFi de alta velocidad y acceso flexible por consumo o pases de jornada.</p>
         </div>
         """, unsafe_allow_html=True)
-    with c_es2:
+    with c_e2:
         st.markdown("""
-        <div class="panel-lujo">
-            <div class="sec-kicker">SOBRE NOSOTROS</div>
-            <h3>Un refugio con alma Panda en Granada.</h3>
-            <p>Hemos creado la combinación perfecta entre una cafetería de especialidad acogedora, un espacio de trabajo tranquilo con conectividad total y una propuesta de tardeo y cócteles única en la ciudad.</p>
+        <div class="item-card">
+            <h4>🥑 Brunch Artesanal Todo el Día</h4>
+            <p>Pan de masa madre crujiente, aguacate fresco, huevos poché al punto y repostería casera elaborada cada mañana.</p>
+        </div>
+        <div class="item-card">
+            <h4>🍸 Tardeo y Experiencias L'Instant</h4>
+            <p>Cuando cae la tarde en Granada, nuestra barra se transforma con maridajes de vinos, cócteles de autor y tablas para compartir.</p>
+        </div>
+        """, unsafe_allow_html=True)
+elif sec == "CARTA":
+    st.subheader("📖 Nuestra Carta")
+    categorias = ["Todas"] + sorted(list({p[1] for p in productos_lista}))
+    cat_elegida = st.selectbox("Filtrar por categoría:", categorias)
+    items_filtrados = [p for p in productos_lista if cat_elegida == "Todas" or p[1] == cat_elegida]
+
+    cols_c = st.columns(2)
+    for idx, prod in enumerate(items_filtrados):
+        nom_p, cat_p, prec_p, desc_p = prod
+        img_b64 = obtener_imagen_b64_cacheada(nom_p)
+        img_html = f'<img src="{img_b64}" style="width:100%; height:190px; object-fit:cover; border-radius:10px; margin-bottom:10px;">' if img_b64 else ""
+        with cols_c[idx % 2]:
+            st.markdown(f"""
+            <div class="item-card">
+                {img_html}
+                <h4>{nom_p} <span style="float:right;" class="precio">{prec_p:.2f} €</span></h4>
+                <p><b>{cat_p}</b>{(' • ' + desc_p) if desc_p else ''}</p>
+            </div>
+            """, unsafe_allow_html=True)
+elif sec == "RESERVAS":
+    st.subheader("📅 Reserva Tu Mesa o Puesto de Coworking")
+    col_r1, col_r2 = st.columns((1.15, 1))
+
+    with col_r1:
+        with st.form("form_reserva_web_rapido", clear_on_submit=True):
+            zona_res = st.selectbox("Zona / Puesto deseado", [f"{p[0]} ({p[1]})" for p in puestos_lista])
+            nombre_res = st.text_input("Tu Nombre y Apellidos")
+            tel_res = st.text_input("Teléfono / WhatsApp de contacto")
+            fecha_res = st.date_input("Fecha de la reserva", value=datetime.now().date())
+            hora_res = st.time_input("Hora aproximada", value=datetime.now().time())
+            notas_res = st.text_input("Notas (ej. Enchufe cerca, alergias, carrito bebé)")
+
+            if st.form_submit_button("✅ Confirmar Reserva Ahora"):
+                if not nombre_res.strip() or not tel_res.strip():
+                    st.error("Por favor, indica tu nombre y teléfono para confirmar.")
+                else:
+                    pid_sel = zona_res.split(" ")[0].strip()
+                    dt_res = datetime.combine(fecha_res, hora_res)
+                    guardado_bd = False
+
+                    conn_r = conectar()
+                    if conn_r is not None:
+                        try:
+                            cur_r = conn_r.cursor()
+                            cur_r.execute(
+                                "INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')",
+                                (pid_sel, f"{nombre_res.strip()} ({tel_res.strip()})", zona_res, dt_res)
+                            )
+                            conn_r.commit()
+                            conn_r.close()
+                            guardado_bd = True
+                        except Exception:
+                            try:
+                                conn_r.close()
+                            except Exception:
+                                pass
+
+                    reservas_nube = leer_json_seguro(ARCHIVO_RESERVAS_NUBE, [])
+                    reservas_nube.insert(0, {
+                        "puesto": zona_res,
+                        "cliente": nombre_res.strip(),
+                        "telefono": tel_res.strip(),
+                        "fecha_hora": dt_res.strftime("%d/%m/%Y %H:%M"),
+                        "notas": notas_res.strip()
+                    })
+                    guardar_json_seguro(ARCHIVO_RESERVAS_NUBE, reservas_nube)
+
+                    texto_wa = urllib.parse.quote(
+                        f"Hola Aromas y Sabores, acabo de reservar:\n• Puesto/Mesa: {zona_res}\n• Nombre: {nombre_res.strip()}\n• Fecha y Hora: {dt_res.strftime('%d/%m/%Y %H:%M')}\n• Notas: {notas_res.strip()}"
+                    )
+                    st.success(f"¡Reserva confirmada para {nombre_res.strip()} el {dt_res.strftime('%d/%m/%Y a las %H:%M')} en {zona_res}!")
+                    st.markdown(f"[📲 Enviar comprobante directo por WhatsApp al local](https://wa.me{TELEFONO_WHATSAPP}?text={texto_wa})")
+
+    with col_r2:
+        st.markdown("""
+        <div class="item-card">
+            <h4>💡 Condiciones de Reserva</h4>
+            <p>• <b>Zona Salón (SL-01 a SL-10):</b> Estancia sin límite de tiempo para desayunos, brunch o tardeo.</p>
+            <p>• <b>Zona Coworking (CW-01 a CW-12):</b> 45 min con consumo &lt; 10 €, 90 min con consumo ≥ 10 €, o pases de 1h (3,50 €), Media Jornada (10 €) y Día Completo (16 €).</p>
+            <p>• Guardamos tu mesa/puesto hasta <b>15 minutos</b> después de la hora reservada.</p>
+        </div>
+        """, unsafe_allow_html=True)
+elif sec == "LINSTANT":
+    st.subheader("🥂 Experiencias L'Instant & Tarifas Coworking")
+    c_l1, c_l2 = st.columns(2)
+    with c_l1:
+        st.markdown("""
+        <div class="item-card">
+            <h4>📖 La Pausa entre Páginas — 11,50 €</h4>
+            <p>1 bebida a elegir (café de especialidad, copa de vino o cóctel) + 1 bocadillo gourmet L'Instant.</p>
+        </div>
+        <div class="item-card">
+            <h4>🥂 Entre Líneas (2 Personas) — 22,00 €</h4>
+            <p>2 bebidas + 2 bocadillos gourmet + 1 postre artesanal a compartir.</p>
+        </div>
+        <div class="item-card">
+            <h4>👑 El Último Capítulo (4 Personas) — 42,00 €</h4>
+            <p>4 bebidas + 4 bocadillos gourmet + 2 postres artesanos.</p>
+        </div>
+        """, unsafe_allow_html=True)
+    with c_l2:
+        st.markdown("""
+        <div class="item-card">
+            <h4>💻 Tarifas Zona Coworking</h4>
+            <p>• <b>Consumo &lt; 10 €:</b> 45 minutos incluidos + WiFi.</p>
+            <p>• <b>Consumo ≥ 10 €:</b> 90 minutos incluidos + WiFi.</p>
+            <p>• <b>Pase 1 Hora:</b> 3,50 €</p>
+            <p>• <b>Pase Media Jornada (4h):</b> 10,00 €</p>
+            <p>• <b>Pase Día Completo:</b> 16,00 €</p>
         </div>
         """, unsafe_allow_html=True)
 
-    st.markdown("<div class='sec-kicker'>GALERÍA DE IMÁGENES & SELECCIÓN (TOCA UNA FOTO)</div><h2 class='sec-h2'>Nuestros Imprescindibles</h2>", unsafe_allow_html=True)
-    galeria_items = (
-        {"id": "gal_1", "nombre": "Brunch Clásico", "categoria": "Brunch", "precio": 10.20, "imagen": ""},
-        {"id": "gal_2", "nombre": "Flat White", "categoria": "Café Especial", "precio": 3.20, "imagen": "Flat White.jpg"},
-        {"id": "gal_3", "nombre": "Café Irlandés", "categoria": "Café Premium", "precio": 6.50, "imagen": "Café Irlandés.jpg"}
-    )
-    cols_gal = st.columns(3)
-    for i, item in enumerate(galeria_items):
-        foto_g = obtener_foto_web(item["nombre"], item["imagen"])
-        with cols_gal[i]:
-            st.markdown(generar_html_tarjeta_y_modal(item["id"], item["nombre"], item["categoria"], item["precio"], foto_g), unsafe_allow_html=True)
+elif sec == "LOCALIZACION":
+    st.subheader("📍 Encuéntranos en Granada")
+    st.markdown("""
+    <div class="item-card">
+        <h4>🐼 Aromas y Sabores — Granada Centro</h4>
+        <p>🕒 <b>Horario:</b> Lunes a Domingo de 08:30 a 21:30 h.</p>
+        <p>📍 <b>Ubicación:</b> Centro de Granada, España.</p>
+        <p>📧 <b>Contacto:</b> joseepachas@gmail.com</p>
+    </div>
+    """, unsafe_allow_html=True)
 
-with tab2:
-    st.markdown("<div class='sec-kicker'>NUESTRAS CARTAS (TOCA CUALQUIER FOTO PARA VER DETALLE)</div><h2 class='sec-h2'>Carta Digital — Aromas y Sabores</h2>", unsafe_allow_html=True)
-    categorias_w = ["Todas las secciones"] + sorted(list({p["categoria"] for p in productos if p.get("categoria")}))
-    fc1, fc2 = st.columns(2)
-    cat_elegida = fc1.selectbox("Filtrar por sección", categorias_w)
-    busqueda_w = fc2.text_input("Buscar producto", placeholder="Ej. Espresso, Brunch, Tostada, Tarta, Cóctel...")
-
-    secciones_ver = categorias_w[1:] if cat_elegida == "Todas las secciones" else (cat_elegida,)
-    for sec in secciones_ver:
-        prods_sec = [
-            p for p in productos
-            if p["categoria"] == sec and (not busqueda_w or busqueda_w.lower() in p["nombre"].lower())
-        ]
-        if prods_sec:
-            st.markdown(f"<h3 style='font-family:Cormorant Garamond,serif; color:#C5A059 !important; font-size:30px; margin-top:18px;'>✨ {sec}</h3>", unsafe_allow_html=True)
-            cols_c = st.columns(3)
-            for idx_p, pr in enumerate(prods_sec):
-                foto_p = obtener_foto_web(pr["nombre"], pr.get("imagen", ""))
-                modal_uid = f"prod_{pr['id']}_{idx_p}"
-                with cols_c[idx_p % 3]:
-                    st.markdown(generar_html_tarjeta_y_modal(modal_uid, pr["nombre"], sec, pr["precio"], foto_p), unsafe_allow_html=True)
-with tab3:
-    st.markdown("<div class='sec-kicker'>RESERVAS</div><h2 class='sec-h2'>Reserva tu Mesa o Puesto Coworking</h2>", unsafe_allow_html=True)
-    opciones_puestos_w = {f"{p['id']} — {p['zona']} ({p['estado']})": p["id"] for p in puestos}
-
-    tramos_horas = []
-    for h in range(8, 23):
-        for m in range(0, 60, 15):
-            if (h == 8 and m < 30) or (h == 22 and m > 30):
-                continue
-            tramos_horas.append(f"{h:02d}:{m:02d}")
-
-    with st.form("form_reservas_lujo"):
-        r1, r2 = st.columns(2)
-        nom_cliente_w = r1.text_input("Nombre completo y teléfono", placeholder="Ej. Sofía Martín — 600 123 456")
-        puesto_sel_lbl = r2.selectbox("Zona / Puesto preferido", list(opciones_puestos_w.keys()))
-        r3, r4 = st.columns(2)
-        fecha_res_w = r3.date_input("Fecha de la reserva", value=datetime.now().date())
-        hora_str_w = r4.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
-        experiencia_w = st.selectbox("Experiencia que deseas disfrutar", (
-            "Brunch de Autor / Desayuno",
-            "Sesión Coworking / Estudio (Fibra + Enchufe)",
-            "Experiencia L'Instant (Tardeo & Maridaje)",
-            "Café de Especialidad y Repostería",
-            "Celebración / Grupo"
-        ))
-
-        if st.form_submit_button("📌 CONFIRMAR RESERVA AHORA") and nom_cliente_w:
-            puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
-            hh, mm = map(int, hora_str_w.split(":"))
-            dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
-
-            if TIENE_PYODBC and os.path.exists(ruta_bd):
-                try:
-                    c = conectar()
-                    cur_r = c.cursor()
-                    cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
-                    act_p = cur_r.fetchone()
-                    cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
-                    res_p = cur_r.fetchall()
-
-                    conflicto = None
-                    if act_p and act_p[1] and dt_res_w <= act_p[1]:
-                        conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
-                    if not conflicto:
-                        for rx in res_p:
-                            if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
-                                conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
-                                break
-
-                    if conflicto:
-                        st.error(f"⛔ Lo sentimos, {conflicto}. Elige otra hora o puesto.")
-                        c.close()
-                    else:
-                        cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
-                        c.commit()
-                        c.close()
-                        st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
-                except Exception as e:
-                    st.error(f"Error al guardar reserva: {e}")
-            else:
-                st.success(f"🎉 ¡Solicitud recibida para **{nom_cliente_w}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp en unos minutos.")
-with tab4:
-    st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
-    e1, e2 = st.columns(2)
-    with e1:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>📖 Experiencia L'Instant (Tardeo)</h3>
-            <p>• <b>1. Pausa entre Páginas (1 persona — 11,50 €):</b><br>1 bebida a elegir + 1 bocadillo formato L'Instant + pica-pica + toque dulce individual.</p>
-            <p>• <b>2. Entre Líneas (2 personas — 22,00 €):</b><br>2 bebidas + 2 bocadillos enteros partidos formato L'Instant + pica-pica al centro + postre para compartir o individual y trufas.</p>
-            <p>• <b>3. Último Capítulo (4 personas — 38,00 €):</b><br>4 bebidas + 3 o 4 bocadillos enteros partidos + doble pica-pica al centro + 2 postres y trufas.</p>
-        </div>
-        """, unsafe_allow_html=True)
-    with e2:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>💻 Espacio Coworking Granada</h3>
-            <p>• <b>Por Consumición:</b> 45 min incluidos con tu café o desayuno (ampliable automáticamente a 90 min al superar 10 € de consumo).</p>
-            <p>• <b>Pase 1 Hora (3,50 €):</b> Acceso WiFi dedicado de alta velocidad + enchufe individual.</p>
-            <p>• <b>Pase Media Jornada — 4h (10,00 €):</b> Ideal para mañanas o tardes de estudio y teletrabajo.</p>
-            <p>• <b>Pase Día Completo (16,00 €):</b> Jornada completa sin interrupciones.</p>
-        </div>
-        """, unsafe_allow_html=True)
-
-with tab5:
-    st.markdown("<div class='sec-kicker'>VISÍTANOS</div><h2 class='sec-h2'>Ubicación & Horarios en Granada</h2>", unsafe_allow_html=True)
-    u1, u2 = st.columns(2)
-    with u1:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>📍 Dirección & Contacto</h3>
-            <p><b>Aromas y Sabores — Granada</b></p>
-            <p>Centro de Granada, 18001 Granada, España</p>
-            <p>📞 <b>Teléfono / WhatsApp:</b> +34 670 000 000</p>
-            <p>✉️ <b>Email:</b> joseepachas@gmail.com</p>
-        </div>
-        """, unsafe_allow_html=True)
-    with u2:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>🕒 Horario de Apertura</h3>
-            <p>• <b>Lunes a Viernes:</b> 08:30 — 22:30 h</p>
-            <p>• <b>Sábados:</b> 09:00 — 23:30 h</p>
-            <p>• <b>Domingos:</b> 09:00 — 22:00 h</p>
-            <p><i>Desayunos • Brunch • Coworking • Tardeo L'Instant</i></p>
-        </div>
-        """, unsafe_allow_html=True)
-
-    st.markdown("<div style='text-align:center; color:#888888; font-size:13px; margin-top:26px;'>© 2026 AROMAS Y SABORES GRANADA • “Tu pausa favorita”</div>", unsafe_allow_html=True)
+st.markdown(f"""
+<a class="whatsapp-float" href="https://wa.me{TELEFONO_WHATSAPP}" target="_blank">
+    💬 Reserva por WhatsApp
+</a>
+""", unsafe_allow_html=True)
