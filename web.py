@@ -17,308 +17,69 @@ except Exception:
     TIENE_PYODBC = False
 
 st.set_page_config(page_title="Aromas y Sabores — Coffee, Brunch, Coworking & Tardeo Granada", page_icon="🐼", layout="wide")
-
-st.markdown("""
-<style>
-    @import url('https://googleapis.com');
-
-    .stApp {
-        background-color: #0D0D0D !important;
-        color: #F5F5F5 !important;
-        font-family: 'Montserrat', sans-serif !important;
-    }
-    header[data-testid="stHeader"], div[data-testid="stToolbar"], div[data-testid="stDecoration"] { display: none !important; visibility: hidden !important; }
-    footer, #MainMenu, div[data-testid="stStatusWidget"] { display: none !important; visibility: hidden !important; }
-    a[href*="streamlit.io"], div[class*="viewerBadge"] { display: none !important; visibility: hidden !important; }
-
-    .top-bar-lujo {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        padding: 16px 30px;
-        background-color: #141414;
-        border-bottom: 2px solid #C5A059;
-        border-radius: 14px;
-        margin-bottom: 22px;
-    }
-    .brand-lujo {
-        font-family: 'Cormorant Garamond', serif;
-        font-size: 32px;
-        font-weight: 700;
-        color: #FFFFFF !important;
-        letter-spacing: 2px;
-        text-transform: uppercase;
-    }
-    .brand-sub {
-        color: #C5A059 !important;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-    }
-
-    .hero-lujo {
-        background: linear-gradient(135deg, #161616 0%, #1F2620 55%, #121212 100%);
-        padding: 60px 38px;
-        border-radius: 22px;
-        border: 1px solid #C5A059;
-        border-bottom: 6px solid #2E7D32;
-        text-align: center;
-        margin-bottom: 28px;
-        box-shadow: 0 18px 45px rgba(0,0,0,0.75);
-    }
-    .hero-kicker {
-        color: #C5A059 !important;
-        font-size: 13px;
-        font-weight: 700;
-        letter-spacing: 4px;
-        text-transform: uppercase;
-        margin-bottom: 12px;
-    }
-    .hero-lujo h1 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #FFFFFF !important;
-        font-size: 54px !important;
-        font-weight: 700 !important;
-        margin: 0 0 14px 0 !important;
-        line-height: 1.1;
-    }
-    .hero-lujo p {
-        color: #D8D8D8 !important;
-        font-size: 17px !important;
-        max-width: 780px;
-        margin: 0 auto;
-        line-height: 1.7;
-    }
-
-    .sec-kicker {
-        color: #C5A059 !important;
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 3px;
-        text-transform: uppercase;
-        margin-bottom: 2px;
-    }
-    .sec-h2 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #FFFFFF !important;
-        font-size: 38px !important;
-        font-weight: 700 !important;
-        margin: 0 0 16px 0 !important;
-    }
-    .panel-lujo {
-        background-color: #161616;
-        color: #F5F5F5;
-        padding: 26px 28px;
-        border-radius: 18px;
-        border: 1px solid #2C2C2C;
-        border-left: 5px solid #C5A059;
-        box-shadow: 0 10px 28px rgba(0,0,0,0.5);
-        margin-bottom: 16px;
-        line-height: 1.7;
-    }
-    .panel-lujo h3, .panel-lujo h4 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #C5A059 !important;
-        font-size: 26px !important;
-        margin: 0 0 8px 0 !important;
-    }
-    .panel-lujo p, .panel-lujo b, .panel-lujo span { color: #EAEAEA !important; }
-    .card-link-instant {
-        text-decoration: none !important;
-        display: block;
-        margin-bottom: 18px;
-    }
-    .card-galeria {
-        background-color: #161616;
-        border-radius: 16px;
-        overflow: hidden;
-        border: 1px solid #2C2C2C;
-        border-bottom: 4px solid #2E7D32;
-        box-shadow: 0 8px 22px rgba(0,0,0,0.55);
-        transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
-        cursor: pointer;
-    }
-    .card-galeria:hover {
-        transform: translateY(-5px) scale(1.015);
-        border-color: #C5A059;
-        box-shadow: 0 14px 30px rgba(197, 160, 89, 0.28);
-    }
-    .card-galeria img { width: 100%; height: 215px; object-fit: cover; display: block; }
-    .card-galeria-body { padding: 16px 18px; }
-    .card-galeria-body h4 {
-        font-family: 'Cormorant Garamond', serif !important;
-        color: #FFFFFF !important;
-        font-size: 23px !important;
-        margin: 0 0 6px 0 !important;
-    }
-    .tag-oro {
-        display: inline-block;
-        border: 1px solid #C5A059;
-        color: #C5A059 !important;
-        font-size: 11px;
-        font-weight: 700;
-        padding: 3px 10px;
-        border-radius: 20px;
-        text-transform: uppercase;
-        letter-spacing: 1px;
-        margin-right: 6px;
-    }
-    .precio-oro {
-        float: right;
-        color: #81C784 !important;
-        font-weight: 800;
-        font-size: 18px;
-    }
-
-    .modal-instant-overlay {
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        z-index: 99999;
-        display: none;
-        align-items: center;
-        justify-content: center;
-        padding: 20px;
-    }
-    .modal-instant-overlay:target {
-        display: flex !important;
-    }
-    .modal-backdrop-close {
-        position: fixed;
-        top: 0; left: 0; right: 0; bottom: 0;
-        background: rgba(0, 0, 0, 0.86);
-        backdrop-filter: blur(5px);
-        z-index: 1;
-        cursor: pointer;
-    }
-    .modal-instant-box {
-        background-color: #161616;
-        color: #F5F5F5;
-        border: 2px solid #C5A059;
-        border-radius: 22px;
-        max-width: 720px;
-        width: 100%;
-        max-height: 90vh;
-        overflow-y: auto;
-        padding: 42px 30px 26px 30px;
-        box-shadow: 0 20px 60px rgba(0,0,0,0.95);
-        position: relative;
-        z-index: 2;
-    }
-    .modal-x-top {
-        position: absolute;
-        top: 12px;
-        right: 16px;
-        width: 36px;
-        height: 36px;
-        line-height: 34px;
-        text-align: center;
-        border-radius: 50%;
-        background-color: #222222;
-        border: 1px solid #C5A059;
-        color: #C5A059 !important;
-        text-decoration: none !important;
-        font-size: 18px;
-        font-weight: 800;
-        transition: all 0.15s ease;
-    }
-    .modal-x-top:hover {
-        background-color: #C5A059;
-        color: #0D0D0D !important;
-    }
-    .modal-instant-img-wrap {
-        background-color: #0B0B0B;
-        border-radius: 14px;
-        border: 1px solid #2A2A2A;
-        padding: 10px;
-        text-align: center;
-        margin-bottom: 16px;
-    }
-    .modal-instant-img-wrap img {
-        max-width: 100%;
-        max-height: 350px;
-        object-fit: contain;
-        border-radius: 10px;
-    }
-    .modal-sugerencia {
-        font-style: italic;
-        color: #E5C98B !important;
-        font-size: 15px;
-        margin: 8px 0 14px 0;
-        line-height: 1.55;
-    }
-    .modal-vinetas-box {
-        background-color: #1F1F1F;
-        border-left: 4px solid #2E7D32;
-        border-radius: 12px;
-        padding: 14px 18px;
-        margin-bottom: 18px;
-    }
-    .modal-vinetas-box ul { margin: 8px 0 0 0; padding-left: 20px; }
-    .modal-vinetas-box li { color: #EAEAEA !important; font-size: 15px; margin-bottom: 6px; line-height: 1.5; }
-    .btn-cerrar-modal {
-        display: block;
-        text-align: center;
-        background-color: #2E7D32;
-        color: #FFFFFF !important;
-        text-decoration: none !important;
-        font-weight: 800;
-        padding: 12px;
-        border-radius: 10px;
-        border: 1px solid #C5A059;
-        letter-spacing: 1px;
-    }
-    .btn-cerrar-modal:hover { background-color: #C5A059; color: #0D0D0D !important; }
-
-    button[data-baseweb="tab"] p { color: #FFFFFF !important; font-weight: 700; font-size: 15px; letter-spacing: 1px; }
-    button[data-baseweb="tab"][aria-selected="true"] { border-bottom-color: #C5A059 !important; }
-    div[data-testid="stForm"] {
-        background-color: #161616 !important;
-        color: #FFFFFF !important;
-        border-radius: 18px !important;
-        padding: 28px !important;
-        border: 1px solid #C5A059 !important;
-    }
-    div[data-testid="stForm"] label, div[data-testid="stForm"] p,
-    div[data-testid="stSelectbox"] > label p, div[data-testid="stTextInput"] > label p,
-    div[data-testid="stDateInput"] > label p,
-    div[data-testid="stRadio"] label p { color: #F5F5F5 !important; font-weight: 600; }
-    input, div[data-baseweb="select"] > div, div[data-baseweb="base-input"], div[data-baseweb="input"] {
-        background-color: #222222 !important;
-        color: #FFFFFF !important;
-        -webkit-text-fill-color: #FFFFFF !important;
-        border-color: #444444 !important;
-    }
-    div[data-testid="stFormSubmitButton"] > button, div.stButton > button {
-        background-color: #2E7D32 !important;
-        color: #FFFFFF !important;
-        font-weight: 700 !important;
-        letter-spacing: 1px;
-        border-radius: 10px !important;
-        padding: 12px 18px !important;
-        border: 1px solid #C5A059 !important;
-    }
-    div[data-testid="stFormSubmitButton"] > button:hover, div.stButton > button:hover { background-color: #C5A059 !important; color: #0D0D0D !important; }
-    div[data-testid="stFormSubmitButton"] > button *, div.stButton > button * { color: #FFFFFF !important; }
-
-    .btn-whatsapp-float {
-        position: fixed;
-        bottom: 24px;
-        right: 24px;
-        background-color: #25D366;
-        color: #FFFFFF !important;
-        padding: 14px 22px;
-        border-radius: 50px;
-        font-weight: 800;
-        font-size: 15px;
-        text-decoration: none !important;
-        box-shadow: 0 8px 25px rgba(0,0,0,0.6);
-        z-index: 9999;
-        border: 2px solid #FFFFFF;
-    }
-    .btn-whatsapp-float:hover { transform: scale(1.05); }
-</style>
-""", unsafe_allow_html=True)
+st.markdown(
+    "<style>"
+    "@import url('https://googleapis.com');"
+    ".stApp { background-color: #0D0D0D !important; color: #F5F5F5 !important; font-family: 'Montserrat', sans-serif !important; }"
+    "header[data-testid='stHeader'], div[data-testid='stToolbar'], div[data-testid='stDecoration'] { display: none !important; visibility: hidden !important; }"
+    "footer, #MainMenu, div[data-testid='stStatusWidget'] { display: none !important; visibility: hidden !important; }"
+    "a[href*='streamlit.io'], a[href*='github.com'], [class*='viewerBadge'], [class*='profileContainer'], [class*='hostMenu'] { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }"
+    "div[data-testid='stAppDeployButton'], div[data-testid='stSidebarCollapsedControl'], [data-testid='manage-app-button'] { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }"
+    ".top-bar-lujo { display: flex; justify-content: space-between; align-items: center; padding: 16px 30px; background-color: #141414; border-bottom: 2px solid #C5A059; border-radius: 14px; margin-bottom: 22px; }"
+    ".brand-lujo { font-family: 'Cormorant Garamond', serif; font-size: 32px; font-weight: 700; color: #FFFFFF !important; letter-spacing: 2px; text-transform: uppercase; }"
+    ".brand-sub { color: #C5A059 !important; font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }"
+    ".hero-lujo { background: linear-gradient(135deg, #161616 0%, #1F2620 55%, #121212 100%); padding: 60px 38px; border-radius: 22px; border: 1px solid #C5A059; border-bottom: 6px solid #2E7D32; text-align: center; margin-bottom: 28px; box-shadow: 0 18px 45px rgba(0,0,0,0.75); }"
+    ".hero-kicker { color: #C5A059 !important; font-size: 13px; font-weight: 700; letter-spacing: 4px; text-transform: uppercase; margin-bottom: 12px; }"
+    ".hero-lujo h1 { font-family: 'Cormorant Garamond', serif !important; color: #FFFFFF !important; font-size: 54px !important; font-weight: 700 !important; margin: 0 0 14px 0 !important; line-height: 1.1; }"
+    ".hero-lujo p { color: #D8D8D8 !important; font-size: 17px !important; max-width: 780px; margin: 0 auto; line-height: 1.7; }"
+    ".sec-kicker { color: #C5A059 !important; font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2px; }"
+    ".sec-h2 { font-family: 'Cormorant Garamond', serif !important; color: #FFFFFF !important; font-size: 38px !important; font-weight: 700 !important; margin: 0 0 16px 0 !important; }"
+    ".panel-lujo { background-color: #161616; color: #F5F5F5; padding: 26px 28px; border-radius: 18px; border: 1px solid #2C2C2C; border-left: 5px solid #C5A059; box-shadow: 0 10px 28px rgba(0,0,0,0.5); margin-bottom: 16px; line-height: 1.7; }",
+    unsafe_allow_html=True
+)
+st.markdown(
+    "<style>"
+    ".panel-lujo h3, .panel-lujo h4 { font-family: 'Cormorant Garamond', serif !important; color: #C5A059 !important; font-size: 26px !important; margin: 0 0 8px 0 !important; }"
+    ".panel-lujo p, .panel-lujo b, .panel-lujo span { color: #EAEAEA !important; }"
+    ".card-link-instant { text-decoration: none !important; display: block; margin-bottom: 18px; }"
+    ".card-galeria { background-color: #161616; border-radius: 16px; overflow: hidden; border: 1px solid #2C2C2C; border-bottom: 4px solid #2E7D32; box-shadow: 0 8px 22px rgba(0,0,0,0.55); transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; cursor: pointer; }"
+    ".card-galeria:hover { transform: translateY(-5px) scale(1.015); border-color: #C5A059; box-shadow: 0 14px 30px rgba(197, 160, 89, 0.28); }"
+    ".card-galeria img { width: 100%; height: 215px; object-fit: cover; display: block; }"
+    ".card-galeria-body { padding: 16px 18px; }"
+    ".card-galeria-body h4 { font-family: 'Cormorant Garamond', serif !important; color: #FFFFFF !important; font-size: 23px !important; margin: 0 0 6px 0 !important; }"
+    ".tag-oro { display: inline-block; border: 1px solid #C5A059; color: #C5A059 !important; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 20px; text-transform: uppercase; letter-spacing: 1px; margin-right: 6px; }"
+    ".precio-oro { float: right; color: #81C784 !important; font-weight: 800; font-size: 18px; }"
+    ".modal-instant-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 99999; display: none; align-items: center; justify-content: center; padding: 20px; }"
+    ".modal-instant-overlay:target { display: flex !important; }"
+    ".modal-backdrop-close { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.86); backdrop-filter: blur(5px); z-index: 1; cursor: pointer; }"
+    ".modal-instant-box { background-color: #161616; color: #F5F5F5; border: 2px solid #C5A059; border-radius: 22px; max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 42px 30px 26px 30px; box-shadow: 0 20px 60px rgba(0,0,0,0.95); position: relative; z-index: 2; }",
+    unsafe_allow_html=True
+)
+st.markdown(
+    "<style>"
+    ".modal-x-top { position: absolute; top: 12px; right: 16px; width: 36px; height: 36px; line-height: 34px; text-align: center; border-radius: 50%; background-color: #222222; border: 1px solid #C5A059; color: #C5A059 !important; text-decoration: none !important; font-size: 18px; font-weight: 800; transition: all 0.15s ease; }"
+    ".modal-x-top:hover { background-color: #C5A059; color: #0D0D0D !important; }"
+    ".modal-instant-img-wrap { background-color: #0B0B0B; border-radius: 14px; border: 1px solid #2A2A2A; padding: 10px; text-align: center; margin-bottom: 16px; }"
+    ".modal-instant-img-wrap img { max-width: 100%; max-height: 350px; object-fit: contain; border-radius: 10px; }"
+    ".modal-sugerencia { font-style: italic; color: #E5C98B !important; font-size: 15px; margin: 8px 0 14px 0; line-height: 1.55; }"
+    ".modal-vinetas-box { background-color: #1F1F1F; border-left: 4px solid #2E7D32; border-radius: 12px; padding: 14px 18px; margin-bottom: 18px; }"
+    ".modal-vinetas-box ul { margin: 8px 0 0 0; padding-left: 20px; }"
+    ".modal-vinetas-box li { color: #EAEAEA !important; font-size: 15px; margin-bottom: 6px; line-height: 1.5; }"
+    ".btn-cerrar-modal { display: block; text-align: center; background-color: #2E7D32; color: #FFFFFF !important; text-decoration: none !important; font-weight: 800; padding: 12px; border-radius: 10px; border: 1px solid #C5A059; letter-spacing: 1px; }"
+    ".btn-cerrar-modal:hover { background-color: #C5A059; color: #0D0D0D !important; }"
+    "button[data-baseweb='tab'] p { color: #FFFFFF !important; font-weight: 700; font-size: 15px; letter-spacing: 1px; }"
+    "button[data-baseweb='tab'][aria-selected='true'] { border-bottom-color: #C5A059 !important; }"
+    "div[data-testid='stForm'] { background-color: #161616 !important; color: #FFFFFF !important; border-radius: 18px !important; padding: 28px !important; border: 1px solid #C5A059 !important; }"
+    "div[data-testid='stForm'] label, div[data-testid='stForm'] p, div[data-testid='stSelectbox'] > label p, div[data-testid='stTextInput'] > label p, div[data-testid='stDateInput'] > label p, div[data-testid='stRadio'] label p { color: #F5F5F5 !important; font-weight: 600; }"
+    "input, div[data-baseweb='select'] > div, div[data-baseweb='base-input'], div[data-baseweb='input'] { background-color: #222222 !important; color: #FFFFFF !important; -webkit-text-fill-color: #FFFFFF !important; border-color: #444444 !important; }"
+    "div[data-testid='stFormSubmitButton'] > button, div.stButton > button { background-color: #2E7D32 !important; color: #FFFFFF !important; font-weight: 700 !important; letter-spacing: 1px; border-radius: 10px !important; padding: 12px 18px !important; border: 1px solid #C5A059 !important; }"
+    "div[data-testid='stFormSubmitButton'] > button:hover, div.stButton > button:hover { background-color: #C5A059 !important; color: #0D0D0D !important; }"
+    "div[data-testid='stFormSubmitButton'] > button *, div.stButton > button * { color: #FFFFFF !important; }"
+    ".btn-whatsapp-float { position: fixed; bottom: 68px; right: 24px; background-color: #25D366; color: #FFFFFF !important; padding: 14px 22px; border-radius: 50px; font-weight: 800; font-size: 15px; text-decoration: none !important; box-shadow: 0 8px 25px rgba(0,0,0,0.6); z-index: 999999; border: 2px solid #FFFFFF; }"
+    ".btn-whatsapp-float:hover { transform: scale(1.05); }"
+    "</style>",
+    unsafe_allow_html=True
+)
 
 ruta_bd = os.path.abspath("Proyecto.accdb")
 ARCHIVO_WEB_CACHE = "datos_web.json"
@@ -374,7 +135,9 @@ FICHAS_DETALLE = {
             "🥩 Tostada Ibérica de jamón curado sobre tomate natural o Tostada Alpujarreña.",
             "🍫 Porción intensa de Tarta 3 Chocolates de textura fundente."
         ]
-    },
+    }
+}
+FICHAS_DETALLE.update({
     "pausa entre páginas": {
         "sugerencia": "El ritual individual de tardeo L'Instant: desconecta del reloj con un buen libro, una copa y bocados llenos de sabor.",
         "vinetas": [
@@ -418,7 +181,8 @@ FICHAS_DETALLE = {
             "☁️ Coronado con una capa densa y fría de nata ligeramente montada."
         ]
     }
-}
+})
+
 def obtener_ficha_producto(nombre_prod, categoria_prod=""):
     nom_low = nombre_prod.lower().strip()
     if nom_low in FICHAS_DETALLE:
@@ -434,7 +198,6 @@ def obtener_ficha_producto(nombre_prod, categoria_prod=""):
             "🏡 Disponible para disfrutar en nuestro salón, zona coworking o para llevar."
         ]
     }
-
 def conectar():
     return pyodbc.connect(r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};" f"DBQ={ruta_bd};")
 
@@ -515,7 +278,6 @@ def cargar_datos_locales_o_nube():
             pass
 
     return {"modo_vivo": False, "puestos": [], "productos": []}
-
 @st.cache_data(show_spinner=False)
 def imagen_local_a_base64(ruta_archivo):
     try:
@@ -657,17 +419,16 @@ TEXTOS = {
 
 col_top_l, col_top_r = st.columns((4.5, 1))
 with col_top_l:
-    st.markdown("""
-    <div class="top-bar-lujo">
-        <div class="brand-lujo">🐼 AROMAS Y SABORES</div>
-        <div class="brand-sub">“TU PAUSA FAVORITA” • GRANADA</div>
-    </div>
-    """, unsafe_allow_html=True)
+    st.markdown(
+        "<div class='top-bar-lujo'>"
+        "<div class='brand-lujo'>🐼 AROMAS Y SABORES</div>"
+        "<div class='brand-sub'>“TU PAUSA FAVORITA” • GRANADA</div>"
+        "</div>",
+        unsafe_allow_html=True
+    )
 with col_top_r:
     idioma = st.selectbox("Idioma", ("ES", "EN", "FR"), label_visibility="collapsed")
-
 T = TEXTOS[idioma]
-
 datos_web = cargar_datos_locales_o_nube()
 productos = datos_web["productos"]
 puestos = datos_web["puestos"]
@@ -676,13 +437,14 @@ msg_wa = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto d
 url_wa_flotante = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={msg_wa}"
 st.markdown(f'<a class="btn-whatsapp-float" href="{url_wa_flotante}" target="_blank" rel="noopener noreferrer">{T["wa_btn"]}</a>', unsafe_allow_html=True)
 
-st.markdown(f"""
-<div class="hero-lujo">
-    <div class="hero-kicker">{T['kicker']}</div>
-    <h1>{T['hero_t']}</h1>
-    <p>{T['hero_sub']}</p>
-</div>
-""", unsafe_allow_html=True)
+st.markdown(
+    f"<div class='hero-lujo'>"
+    f"<div class='hero-kicker'>{T['kicker']}</div>"
+    f"<h1>{T['hero_t']}</h1>"
+    f"<p>{T['hero_sub']}</p>"
+    f"</div>",
+    unsafe_allow_html=True
+)
 
 def es_puesto_coworking(p):
     pid = str(p.get("id", "")).upper()
@@ -698,25 +460,28 @@ k1.markdown(f"<div class='panel-lujo'><h4>💻 Coworking ({tag_vivo})</h4><b sty
 k2.markdown(f"<div class='panel-lujo'><h4>🪑 Salón & Brunch ({tag_vivo})</h4><b style='font-size:24px; color:#81C784 !important;'>{sl_l} mesas libres</b><br><span>Sin límite de estancia en zona salón</span></div>", unsafe_allow_html=True)
 k3.markdown("<div class='panel-lujo'><h4>🍸 Tardeo & L'Instant</h4><b style='font-size:22px; color:#C5A059 !important;'>Desde 11,50 €</b><br><span>Maridaje, bocadillos de autor y coctelería</span></div>", unsafe_allow_html=True)
 st.markdown("<br>", unsafe_allow_html=True)
+
 tab1, tab2, tab3, tab4, tab5 = st.tabs(T["tabs"])
 with tab1:
     c_es1, c_es2 = st.columns(2)
     with c_es1:
-        st.markdown("""
-        <div class="panel-lujo">
-            <div class="sec-kicker">DISFRUTANDO SABORES</div>
-            <h3>Nos vas a querer mucho.</h3>
-            <p>En <b>Aromas y Sabores</b> encontrarás exquisitez en la calidad de nuestra materia prima: cafés de especialidad seleccionados, tostadas gourmet, repostería artesanal y packs Brunch pensados para cada momento del día.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<div class='sec-kicker'>DISFRUTANDO SABORES</div>"
+            "<h3>Nos vas a querer mucho.</h3>"
+            "<p>En <b>Aromas y Sabores</b> encontrarás exquisitez en la calidad de nuestra materia prima: cafés de especialidad seleccionados, tostadas gourmet, repostería artesanal y packs Brunch pensados para cada momento del día.</p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
     with c_es2:
-        st.markdown("""
-        <div class="panel-lujo">
-            <div class="sec-kicker">SOBRE NOSOTROS</div>
-            <h3>Un refugio con alma Panda en Granada.</h3>
-            <p>Hemos creado la combinación perfecta entre una cafetería de especialidad acogedora, un espacio de trabajo tranquilo con conectividad total y una propuesta de tardeo y cócteles única en la ciudad.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<div class='sec-kicker'>SOBRE NOSOTROS</div>"
+            "<h3>Un refugio con alma Panda en Granada.</h3>"
+            "<p>Hemos creado la combinación perfecta entre una cafetería de especialidad acogedora, un espacio de trabajo tranquilo con conectividad total y una propuesta de tardeo y cócteles única en la ciudad.</p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
 
     st.markdown("<div class='sec-kicker'>GALERÍA DE IMÁGENES & SELECCIÓN (TOCA UNA FOTO)</div><h2 class='sec-h2'>Nuestros Imprescindibles</h2>", unsafe_allow_html=True)
     galeria_items = (
@@ -729,7 +494,6 @@ with tab1:
         foto_g = obtener_foto_web(item["nombre"], item["imagen"])
         with cols_gal[i]:
             st.markdown(generar_html_tarjeta_y_modal(item["id"], item["nombre"], item["categoria"], item["precio"], foto_g), unsafe_allow_html=True)
-
 with tab2:
     st.markdown("<div class='sec-kicker'>NUESTRAS CARTAS (TOCA CUALQUIER FOTO PARA VER DETALLE)</div><h2 class='sec-h2'>Carta Digital — Aromas y Sabores</h2>", unsafe_allow_html=True)
     lista_cats_unicas = sorted(list({p["categoria"] for p in productos if p.get("categoria")}))
@@ -740,10 +504,7 @@ with tab2:
 
     secciones_ver = lista_cats_unicas if (cat_elegida == "Todas las secciones" or busqueda_w.strip()) else (cat_elegida,)
     for sec in secciones_ver:
-        prods_sec = [
-            p for p in productos
-            if p["categoria"] == sec and (not busqueda_w or busqueda_w.lower() in p["nombre"].lower())
-        ]
+        prods_sec = [p for p in productos if p["categoria"] == sec and (not busqueda_w or busqueda_w.lower() in p["nombre"].lower())]
         if prods_sec:
             st.markdown(f"<h3 style='font-family:Cormorant Garamond,serif; color:#C5A059 !important; font-size:30px; margin-top:18px;'>✨ {sec}</h3>", unsafe_allow_html=True)
             cols_c = st.columns(3)
@@ -752,6 +513,7 @@ with tab2:
                 modal_uid = f"prod_{pr['id']}_{idx_p}"
                 with cols_c[idx_p % 3]:
                     st.markdown(generar_html_tarjeta_y_modal(modal_uid, pr["nombre"], sec, pr["precio"], foto_p), unsafe_allow_html=True)
+
 with tab3:
     st.markdown("<div class='sec-kicker'>RESERVAS</div><h2 class='sec-h2'>Reserva tu Mesa o Puesto Coworking</h2>", unsafe_allow_html=True)
     opciones_puestos_w = {f"{p['id']} — {p['zona']} ({p['estado']})": p["id"] for p in puestos}
@@ -834,47 +596,51 @@ with tab4:
     st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
     e1, e2 = st.columns(2)
     with e1:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>📖 Experiencia L'Instant (Tardeo)</h3>
-            <p>• <b>1. Pausa entre Páginas (1 persona — 11,50 €):</b><br>1 bebida a elegir + 1 bocadillo formato L'Instant + pica-pica + toque dulce individual.</p>
-            <p>• <b>2. Entre Líneas (2 personas — 22,00 €):</b><br>2 bebidas + 2 bocadillos enteros partidos formato L'Instant + pica-pica al centro + postre para compartir o individual y trufas.</p>
-            <p>• <b>3. Último Capítulo (4 personas — 38,00 €):</b><br>4 bebidas + 3 o 4 bocadillos enteros partidos + doble pica-pica al centro + 2 postres y trufas.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<h3>📖 Experiencia L'Instant (Tardeo)</h3>"
+            "<p>• <b>1. Pausa entre Páginas (1 persona — 11,50 €):</b><br>1 bebida a elegir + 1 bocadillo formato L'Instant + pica-pica + toque dulce individual.</p>"
+            "<p>• <b>2. Entre Líneas (2 personas — 22,00 €):</b><br>2 bebidas + 2 bocadillos enteros partidos formato L'Instant + pica-pica al centro + postre para compartir o individual y trufas.</p>"
+            "<p>• <b>3. Último Capítulo (4 personas — 38,00 €):</b><br>4 bebidas + 3 o 4 bocadillos enteros partidos + doble pica-pica al centro + 2 postres y trufas.</p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
     with e2:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>💻 Espacio Coworking Granada</h3>
-            <p>• <b>Por Consumición:</b> 45 min incluidos con tu café o desayuno (ampliable automáticamente a 90 min al superar 10 € de consumo).</p>
-            <p>• <b>Pase 1 Hora (3,50 €):</b> Acceso WiFi dedicado de alta velocidad + enchufe individual.</p>
-            <p>• <b>Pase Media Jornada — 4h (10,00 €):</b> Ideal para mañanas o tardes de estudio y teletrabajo.</p>
-            <p>• <b>Pase Día Completo (16,00 €):</b> Jornada completa sin interrupciones.</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<h3>💻 Espacio Coworking Granada</h3>"
+            "<p>• <b>Por Consumición:</b> 45 min incluidos con tu café o desayuno (ampliable automáticamente a 90 min al superar 10 € de consumo).</p>"
+            "<p>• <b>Pase 1 Hora (3,50 €):</b> Acceso WiFi dedicado de alta velocidad + enchufe individual.</p>"
+            "<p>• <b>Pase Media Jornada — 4h (10,00 €):</b> Ideal para mañanas o tardes de estudio y teletrabajo.</p>"
+            "<p>• <b>Pase Día Completo (16,00 €):</b> Jornada completa sin interrupciones.</p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
 
 with tab5:
     st.markdown("<div class='sec-kicker'>VISÍTANOS</div><h2 class='sec-h2'>Ubicación & Horarios en Granada</h2>", unsafe_allow_html=True)
     u1, u2 = st.columns(2)
     with u1:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>📍 Dirección & Contacto</h3>
-            <p><b>Aromas y Sabores — Granada</b></p>
-            <p>Centro de Granada, 18001 Granada, España</p>
-            <p>📞 <b>Teléfono / WhatsApp:</b> +34 670 000 000</p>
-            <p>✉️ <b>Email:</b> joseepachas@gmail.com</p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<h3>📍 Dirección & Contacto</h3>"
+            "<p><b>Aromas y Sabores — Granada</b></p>"
+            "<p>Centro de Granada, 18001 Granada, España</p>"
+            "<p>📞 <b>Teléfono / WhatsApp:</b> +34 670 000 000</p>"
+            "<p>✉️ <b>Email:</b> joseepachas@gmail.com</p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
     with u2:
-        st.markdown("""
-        <div class="panel-lujo">
-            <h3>🕒 Horario de Apertura</h3>
-            <p>• <b>Lunes a Viernes:</b> 08:30 — 22:30 h</p>
-            <p>• <b>Sábados:</b> 09:00 — 23:30 h</p>
-            <p>• <b>Domingos:</b> 09:00 — 22:00 h</p>
-            <p><i>Desayunos • Brunch • Coworking • Tardeo L'Instant</i></p>
-        </div>
-        """, unsafe_allow_html=True)
+        st.markdown(
+            "<div class='panel-lujo'>"
+            "<h3>🕒 Horario de Apertura</h3>"
+            "<p>• <b>Lunes a Viernes:</b> 08:30 — 22:30 h</p>"
+            "<p>• <b>Sábados:</b> 09:00 — 23:30 h</p>"
+            "<p>• <b>Domingos:</b> 09:00 — 22:00 h</p>"
+            "<p><i>Desayunos • Brunch • Coworking • Tardeo L'Instant</i></p>"
+            "</div>",
+            unsafe_allow_html=True
+        )
 
     st.markdown("<div style='text-align:center; color:#888888; font-size:13px; margin-top:26px;'>© 2026 AROMAS Y SABORES GRANADA • “Tu pausa favorita”</div>", unsafe_allow_html=True)
