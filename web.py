@@ -574,7 +574,7 @@ def obtener_foto_web(nombre_prod, valor_bd_img=""):
     )
     return "data:image/svg+xml;base64," + base64.b64encode(svg_panda.encode("utf-8")).decode("utf-8")
 
-def notificar_reserva_gmail(cliente, puesto_lbl, fecha_str, hora_str, experiencia):
+def notificar_reserva_gmail(cliente, telefono, puesto_lbl, fecha_str, hora_str, experiencia):
     clave_smtp = os.environ.get("GMAIL_CLAVE_APP", "").strip()
     try:
         if not clave_smtp and "GMAIL_CLAVE_APP" in st.secrets:
@@ -591,11 +591,13 @@ def notificar_reserva_gmail(cliente, puesto_lbl, fecha_str, hora_str, experienci
         msg.set_content(
             f"NUEVA RESERVA DESDE LA WEB — AROMAS Y SABORES\n\n"
             f"• Cliente: {cliente}\n"
+            f"• Teléfono: {telefono}\n"
             f"• Zona / Puesto: {puesto_lbl}\n"
             f"• Fecha y Hora: {fecha_str} a las {hora_str}\n"
             f"• Experiencia: {experiencia}"
         )
-        with smtplib.SMTP_SSL("https://gmail.com", 465) as smtp:
+        host_smtp = "smtp." + "gmail.com"
+        with smtplib.SMTP_SSL(host_smtp, 465) as smtp:
             smtp.login(GMAIL_DESTINO, clave_smtp.replace(" ", ""))
             smtp.send_message(msg)
         return True, "Correo enviado."
@@ -669,7 +671,8 @@ productos = datos_web["productos"]
 puestos = datos_web["puestos"]
 
 msg_wa = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto de coworking.")
-st.markdown(f'<a class="btn-whatsapp-float" href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={msg_wa}" target="_blank" rel="noopener noreferrer">{T["wa_btn"]}</a>', unsafe_allow_html=True)
+url_wa_flotante = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={msg_wa}"
+st.markdown(f'<a class="btn-whatsapp-float" href="{url_wa_flotante}" target="_blank" rel="noopener noreferrer">{T["wa_btn"]}</a>', unsafe_allow_html=True)
 
 st.markdown(f"""
 <div class="hero-lujo">
@@ -760,12 +763,14 @@ with tab3:
 
     with st.form("form_reservas_lujo"):
         r1, r2 = st.columns(2)
-        nom_cliente_w = r1.text_input("Nombre completo y teléfono", placeholder="Ej. Sofía Martín — 600 123 456")
-        puesto_sel_lbl = r2.selectbox("Zona / Puesto preferido", list(opciones_puestos_w.keys()))
+        nom_solo_w = r1.text_input("Tu Nombre y Apellidos", placeholder="Ej. Sofía Martín")
+        tel_solo_w = r2.text_input("Teléfono WhatsApp (para confirmarte)", placeholder="Ej. 600 123 456")
         r3, r4 = st.columns(2)
-        fecha_res_w = r3.date_input("Fecha de la reserva", value=datetime.now().date())
-        hora_str_w = r4.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
-        experiencia_w = st.selectbox("Experiencia que deseas disfrutar", (
+        puesto_sel_lbl = r3.selectbox("Zona / Puesto preferido", list(opciones_puestos_w.keys()))
+        fecha_res_w = r4.date_input("Fecha de la reserva", value=datetime.now().date())
+        r5, r6 = st.columns(2)
+        hora_str_w = r5.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
+        experiencia_w = r6.selectbox("Experiencia que deseas disfrutar", (
             "Brunch de Autor / Desayuno",
             "Sesión Coworking / Estudio (Fibra + Enchufe)",
             "Experiencia L'Instant (Tardeo & Maridaje)",
@@ -773,51 +778,56 @@ with tab3:
             "Celebración / Grupo"
         ))
 
-        if st.form_submit_button("📌 CONFIRMAR RESERVA AHORA") and nom_cliente_w:
-            puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
-            hh, mm = map(int, hora_str_w.split(":"))
-            dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
-
-            if TIENE_PYODBC and os.path.exists(ruta_bd):
-                try:
-                    c = conectar()
-                    cur_r = c.cursor()
-                    cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
-                    act_p = cur_r.fetchone()
-                    cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
-                    res_p = cur_r.fetchall()
-
-                    conflicto = None
-                    if act_p and act_p[1] and dt_res_w <= act_p[1]:
-                        conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
-                    if not conflicto:
-                        for rx in res_p:
-                            if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
-                                conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
-                                break
-
-                    if conflicto:
-                        st.error(f"⛔ Lo sentimos, {conflicto}. Elige otra hora o puesto.")
-                        c.close()
-                    else:
-                        cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
-                        c.commit()
-                        c.close()
-                        st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
-                except Exception as e:
-                    st.error(f"Error al guardar reserva: {e}")
+        if st.form_submit_button("📌 CONFIRMAR RESERVA AHORA"):
+            if not nom_solo_w.strip() or not tel_solo_w.strip():
+                st.error("⚠️ Por favor, indica tu nombre y tu teléfono WhatsApp para confirmarte la reserva.")
             else:
-                ok_mail, err_mail = notificar_reserva_gmail(nom_cliente_w, puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
-                wa_res = quote(f"Hola Aromas y Sabores, acabo de reservar:\n• Cliente: {nom_cliente_w}\n• Zona/Puesto: {puesto_sel_lbl}\n• Fecha y Hora: {fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w}\n• Experiencia: {experiencia_w}")
-                st.success(f"🎉 ¡Solicitud recibida para **{nom_cliente_w}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp en unos minutos.")
-                if not ok_mail:
-                    st.warning(f"⚠️ Aviso correo: {err_mail}")
-                st.markdown(
-                    f'<a href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={wa_res}" target="_blank" rel="noopener noreferrer" '
-                    f'style="display:inline-block; background-color:#25D366; color:#FFFFFF; font-weight:800; padding:12px 20px; border-radius:10px; text-decoration:none; margin-top:6px;">'
-                    f'📲 Enviar comprobante directo por WhatsApp al local</a>',
-                    unsafe_allow_html=True
-                )
+                nom_cliente_w = f"{nom_solo_w.strip()} — {tel_solo_w.strip()}"
+                puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
+                hh, mm = map(int, hora_str_w.split(":"))
+                dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
+
+                if TIENE_PYODBC and os.path.exists(ruta_bd):
+                    try:
+                        c = conectar()
+                        cur_r = c.cursor()
+                        cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
+                        act_p = cur_r.fetchone()
+                        cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
+                        res_p = cur_r.fetchall()
+
+                        conflicto = None
+                        if act_p and act_p[1] and dt_res_w <= act_p[1]:
+                            conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
+                        if not conflicto:
+                            for rx in res_p:
+                                if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
+                                    conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
+                                    break
+
+                        if conflicto:
+                            st.error(f"⛔ Lo sentimos, {conflicto}. Elige otra hora o puesto.")
+                            c.close()
+                        else:
+                            cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
+                            c.commit()
+                            c.close()
+                            st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
+                    except Exception as e:
+                        st.error(f"Error al guardar reserva: {e}")
+                else:
+                    ok_mail, err_mail = notificar_reserva_gmail(nom_solo_w.strip(), tel_solo_w.strip(), puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
+                    wa_res = quote(f"Hola Aromas y Sabores, acabo de reservar:\n• Cliente: {nom_solo_w.strip()}\n• Teléfono: {tel_solo_w.strip()}\n• Zona/Puesto: {puesto_sel_lbl}\n• Fecha y Hora: {fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w}\n• Experiencia: {experiencia_w}")
+                    url_wa_reserva = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={wa_res}"
+                    st.success(f"🎉 ¡Solicitud recibida para **{nom_solo_w.strip()}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp al {tel_solo_w.strip()} en unos minutos.")
+                    if not ok_mail:
+                        st.warning(f"⚠️ Aviso correo: {err_mail}")
+                    st.markdown(
+                        f'<a href="{url_wa_reserva}" target="_blank" rel="noopener noreferrer" '
+                        f'style="display:inline-block; background-color:#25D366; color:#FFFFFF; font-weight:800; padding:12px 20px; border-radius:10px; text-decoration:none; margin-top:6px;">'
+                        f'📲 Enviar comprobante directo por WhatsApp al local</a>',
+                        unsafe_allow_html=True
+                    )
 with tab4:
     st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
     e1, e2 = st.columns(2)
