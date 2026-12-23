@@ -34,13 +34,17 @@ st.markdown(
     ".hero-lujo p { color: #D8D8D8 !important; font-size: 17px !important; max-width: 780px; margin: 0 auto; line-height: 1.7; }"
     ".sec-kicker { color: #C5A059 !important; font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; margin-bottom: 2px; }"
     ".sec-h2 { font-family: 'Cormorant Garamond', serif !important; color: #FFFFFF !important; font-size: 38px !important; font-weight: 700 !important; margin: 0 0 16px 0 !important; }"
-    ".panel-lujo { background-color: #161616; color: #F5F5F5; padding: 26px 28px; border-radius: 18px; border: 1px solid #2C2C2C; border-left: 5px solid #C5A059; box-shadow: 0 10px 28px rgba(0,0,0,0.5); margin-bottom: 16px; line-height: 1.7; }",
+    ".panel-lujo { background-color: #161616; color: #F5F5F5; padding: 26px 28px; border-radius: 18px; border: 1px solid #2C2C2C; border-left: 5px solid #C5A059; box-shadow: 0 10px 28px rgba(0,0,0,0.5); margin-bottom: 16px; line-height: 1.7; }"
+    ".panel-espacio { background-color: #161616; color: #F5F5F5; border-radius: 18px; overflow: hidden; border: 1px solid #2C2C2C; border-bottom: 5px solid #C5A059; box-shadow: 0 10px 28px rgba(0,0,0,0.55); margin-bottom: 16px; }"
+    ".panel-espacio img { width: 100%; height: 220px; object-fit: cover; display: block; }"
+    ".panel-espacio-body { padding: 22px 24px; line-height: 1.65; }"
+    ".panel-espacio-body h3 { font-family: 'Cormorant Garamond', serif !important; color: #C5A059 !important; font-size: 26px !important; margin: 0 0 8px 0 !important; }",
     unsafe_allow_html=True
 )
 st.markdown(
     "<style>"
     ".panel-lujo h3, .panel-lujo h4 { font-family: 'Cormorant Garamond', serif !important; color: #C5A059 !important; font-size: 26px !important; margin: 0 0 8px 0 !important; }"
-    ".panel-lujo p, .panel-lujo b, .panel-lujo span { color: #EAEAEA !important; }"
+    ".panel-lujo p, .panel-lujo b, .panel-lujo span, .panel-espacio-body p { color: #EAEAEA !important; }"
     ".card-link-instant { text-decoration: none !important; display: block; margin-bottom: 18px; }"
     ".card-galeria { background-color: #161616; border-radius: 16px; overflow: hidden; border: 1px solid #2C2C2C; border-bottom: 4px solid #2E7D32; box-shadow: 0 8px 22px rgba(0,0,0,0.55); transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease; cursor: pointer; }"
     ".card-galeria:hover { transform: translateY(-5px) scale(1.015); border-color: #C5A059; box-shadow: 0 14px 30px rgba(197, 160, 89, 0.28); }"
@@ -81,13 +85,14 @@ st.markdown(
     unsafe_allow_html=True
 )
 
-ruta_bd = os.path.abspath("Proyecto.accdb")
-ARCHIVO_WEB_CACHE = "datos_web.json"
-CARPETA_FOTOS = "Fotos_Carta"
+CARPETA = os.path.dirname(os.path.abspath(__file__))
+ruta_bd = os.path.join(CARPETA, "Proyecto.accdb")
+ARCHIVO_WEB_CACHE = os.path.join(CARPETA, "datos_web.json")
+CARPETA_FOTOS = os.path.join(CARPETA, "Fotos_Carta")
+ARCHIVO_HISTORIAL_RES = os.path.join(CARPETA, "historial_reservas.json")
 GMAIL_DESTINO = "joseepachas@gmail.com"
 TELEFONO_WHATSAPP = "3467669838"
 os.makedirs(CARPETA_FOTOS, exist_ok=True)
-
 FICHAS_DETALLE = {
     "brunch clásico": {
         "sugerencia": "Pensado para quienes buscan el ritual matinal perfecto en Granada: reconfortante, equilibrado y con el aroma del café recién molido.",
@@ -199,7 +204,6 @@ def obtener_ficha_producto(nombre_prod, categoria_prod=""):
             "🏡 Disponible para disfrutar en nuestro salón, zona coworking o para llevar."
         ]
     }
-
 def conectar():
     return pyodbc.connect(r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};" f"DBQ={ruta_bd};")
 
@@ -280,7 +284,6 @@ def cargar_datos_locales_o_nube():
             pass
 
     return {"modo_vivo": False, "puestos": list(), "productos": list()}
-
 @st.cache_data(show_spinner=False)
 def imagen_local_a_base64(ruta_archivo):
     try:
@@ -396,7 +399,6 @@ def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
         f'</div></div>'
     )
     return bloque_card + bloque_modal
-
 TEXTOS = {
     "ES": {
         "wa_btn": "💬 Reserva por WhatsApp",
@@ -424,7 +426,8 @@ productos = datos.get("productos", list())
 puestos = datos.get("puestos", list())
 
 wa_msg = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto en Granada.")
-st.markdown(f'<a class="btn-whatsapp-float" href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={wa_msg}" target="_blank" rel="noopener noreferrer">{t["wa_btn"]}</a>', unsafe_allow_html=True)
+url_wa_float = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={wa_msg}"
+st.markdown(f'<a class="btn-whatsapp-float" href="{url_wa_float}" target="_blank" rel="noopener noreferrer">{t["wa_btn"]}</a>', unsafe_allow_html=True)
 
 st.markdown(
     f"<div class='top-bar-lujo'><div><div class='brand-lujo'>🐼 AROMAS Y SABORES</div><div class='brand-sub'>GRANADA • EST. 2026</div></div>"
@@ -442,13 +445,32 @@ tab1, tab2, tab3, tab4, tab5 = st.tabs(t["tabs"])
 
 with tab1:
     st.markdown("<div class='sec-kicker'>FILOSOFÍA & AMBIENTE</div><h2 class='sec-h2'>Tres Mundos en un Mismo Lugar</h2>", unsafe_allow_html=True)
+    foto_esp_1 = obtener_foto_web("Brunch Clásico", "Brunch")
+    foto_esp_2 = obtener_foto_web("Flat White", "cafes")
+    foto_esp_3 = obtener_foto_web("Pausa entre Páginas", "instant")
+
     c_e1, c_e2, c_e3 = st.columns(3)
     with c_e1:
-        st.markdown("<div class='panel-lujo'><h3>☕ Specialty Coffee & Brunch</h3><p>Granos seleccionados de tueste artesanal, extracciones precisas y desayunos elaborados al momento con producto fresco de Granada.</p></div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div class='panel-espacio'><img src='{foto_esp_1}' alt='Specialty Coffee & Brunch'>"
+            f"<div class='panel-espacio-body'><h3>☕ Specialty Coffee & Brunch</h3>"
+            f"<p>Granos seleccionados de tueste artesanal, extracciones precisas y desayunos elaborados al momento con producto fresco de Granada.</p></div></div>",
+            unsafe_allow_html=True
+        )
     with c_e2:
-        st.markdown("<div class='panel-lujo'><h3>💻 Coworking & Estudio</h3><p>Puestos equipados con fibra simétrica, enchufes individuales e iluminación cálida para trabajar o estudiar sin interrupciones.</p></div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div class='panel-espacio'><img src='{foto_esp_2}' alt='Coworking & Estudio'>"
+            f"<div class='panel-espacio-body'><h3>💻 Coworking & Estudio</h3>"
+            f"<p>Puestos equipados con fibra simétrica, enchufes individuales e iluminación cálida para trabajar o estudiar sin interrupciones.</p></div></div>",
+            unsafe_allow_html=True
+        )
     with c_e3:
-        st.markdown("<div class='panel-lujo'><h3>🍷 Tardeo L'Instant</h3><p>Cuando cae la tarde, el ritmo baja: maridajes de vinos, cócteles suaves y bocadillos gourmet diseñados para compartir.</p></div>", unsafe_allow_html=True)
+        st.markdown(
+            f"<div class='panel-espacio'><img src='{foto_esp_3}' alt='Tardeo L Instant'>"
+            f"<div class='panel-espacio-body'><h3>🍷 Tardeo L'Instant</h3>"
+            f"<p>Cuando cae la tarde, el ritmo baja: maridajes de vinos, cócteles suaves y bocadillos gourmet diseñados para compartir.</p></div></div>",
+            unsafe_allow_html=True
+        )
 
 with tab2:
     st.markdown("<div class='sec-kicker'>GASTRONOMÍA</div><h2 class='sec-h2'>Nuestra Carta Artesanal</h2>", unsafe_allow_html=True)
@@ -474,7 +496,6 @@ with tab2:
                 modal_uid = f"prod_{pr['id']}_{idx_p}"
                 with cols_c[idx_p % 3]:
                     st.markdown(generar_html_tarjeta_y_modal(modal_uid, pr["nombre"], sec, pr["precio"], foto_p), unsafe_allow_html=True)
-
 with tab3:
     st.markdown("<div class='sec-kicker'>RESERVAS</div><h2 class='sec-h2'>Reserva tu Mesa o Puesto Coworking</h2>", unsafe_allow_html=True)
     if st.session_state.get("reserva_web_ok"):
@@ -550,8 +571,7 @@ with tab3:
                                 c.commit()
                                 c.close()
 
-                                r_hist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "historial_reservas.json")
-                                hist_res = json.load(open(r_hist, "r", encoding="utf-8")) if os.path.exists(r_hist) else list()
+                                hist_res = json.load(open(ARCHIVO_HISTORIAL_RES, "r", encoding="utf-8")) if os.path.exists(ARCHIVO_HISTORIAL_RES) else list()
                                 if isinstance(hist_res, list):
                                     hist_res.append({
                                         "fecha": fecha_res_w.strftime("%d/%m/%Y"),
@@ -560,7 +580,7 @@ with tab3:
                                         "cliente": nom_solo_w.strip(),
                                         "origen": "Página web",
                                     })
-                                    json.dump(hist_res, open(r_hist, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+                                    json.dump(hist_res, open(ARCHIVO_HISTORIAL_RES, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
                                 cargar_datos_locales_o_nube.clear()
                                 st.session_state.reserva_web_ok = f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!"
@@ -580,7 +600,6 @@ with tab3:
                             f'📲 Enviar comprobante directo por WhatsApp al local</a>',
                             unsafe_allow_html=True
                         )
-
 with tab4:
     st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
     e1, e2 = st.columns(2)
@@ -634,3 +653,15 @@ with tab5:
 
     st.markdown("<div style='text-align:center; color:#888888; font-size:13px; margin-top:26px;'>© 2026 AROMAS Y SABORES GRANADA • “Tu pausa favorita”</div>", unsafe_allow_html=True)
 
+@st.fragment(run_every=4)
+def vigilante_web_bd():
+    if TIENE_PYODBC and os.path.exists(ruta_bd):
+        t_bd = os.path.getmtime(ruta_bd)
+        if "firma_web_bd" not in st.session_state:
+            st.session_state.firma_web_bd = t_bd
+        elif t_bd != st.session_state.firma_web_bd:
+            st.session_state.firma_web_bd = t_bd
+            cargar_datos_locales_o_nube.clear()
+            st.rerun(scope="app")
+
+vigilante_web_bd()
