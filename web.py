@@ -354,6 +354,7 @@ def notificar_reserva_gmail(cliente, telefono, puesto_lbl, fecha_str, hora_str, 
     if not clave_smtp:
         return False, "Pulsa 'Save changes' en Settings -> Secrets de Streamlit Cloud."
     try:
+        pid_limpio = puesto_lbl.split(" (")[0].strip()
         msg = EmailMessage()
         msg["Subject"] = f"📅 Nueva Reserva Web: {cliente} ({fecha_str} {hora_str})"
         msg["From"] = GMAIL_DESTINO
@@ -364,7 +365,8 @@ def notificar_reserva_gmail(cliente, telefono, puesto_lbl, fecha_str, hora_str, 
             f"• Teléfono: {telefono}\n"
             f"• Zona / Puesto: {puesto_lbl}\n"
             f"• Fecha y Hora: {fecha_str} a las {hora_str}\n"
-            f"• Experiencia: {experiencia}"
+            f"• Experiencia: {experiencia}\n\n"
+            f"[SYNC_WEB|{pid_limpio}|{puesto_lbl}|{cliente} — {telefono}|{fecha_str}|{hora_str}|{experiencia}]"
         )
         host_smtp = "smtp." + "gmail.com"
         with smtplib.SMTP_SSL(host_smtp, 465) as smtp:
