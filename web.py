@@ -503,28 +503,62 @@ with tab3:
     if st.session_state.get("reserva_web_ok"):
         st.success(st.session_state.pop("reserva_web_ok"))
 
-    puestos_solo_libres = list(p for p in puestos if p.get("estado") == "Libre")
-    opciones_puestos_w = {f"{p['id']} ({p['zona']})": p["id"] for p in puestos_solo_libres}
+    opciones_puestos_w = {f"{p['id']} ({p['zona']})": p["id"] for p in puestos}
 
+    r_top1, r_top2 = st.columns(2)
+    puesto_sel_lbl = r_top1.selectbox("Zona / Puesto preferido", list(opciones_puestos_w.keys()), key="sel_puesto_web_res")
+    fecha_res_w = r_top2.date_input("Fecha de la reserva", value=datetime.now().date(), min_value=datetime.now().date(), key="fec_puesto_web_res")
+    puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
+    fecha_str_sel = fecha_res_w.strftime("%d/%m/%Y")
+
+    horas_reservadas_dia = list()
+    if os.path.exists(ARCHIVO_HISTORIAL_RES):
+        try:
+            with open(ARCHIVO_HISTORIAL_RES, "r", encoding="utf-8") as f_h:
+                for item_h in json.load(f_h):
+                    if item_h.get("fecha") == fecha_str_sel and str(item_h.get("mesa", "")).startswith(puesto_id_w):
+                        hh_r, mm_r = map(int, str(item_h.get("hora", "00:00")).split(":"))
+                        horas_reservadas_dia.append(hh_r * 60 + mm_r)
+        except Exception:
+            pass
+
+    if TIENE_PYODBC and os.path.exists(ruta_bd):
+        try:
+            c_chk = conectar()
+            cur_chk = c_chk.cursor()
+            cur_chk.execute("SELECT Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión IN ('Activa', 'Reservada')", (puesto_id_w,))
+            for rx_db in cur_chk.fetchall():
+                if rx_db[0] and rx_db[0].date() == fecha_res_w:
+                    mins_db = rx_db[0].hour * 60 + rx_db[0].minute
+                    if mins_db not in horas_reservadas_dia:
+                        horas_reservadas_dia.append(mins_db)
+            c_chk.close()
+        except Exception:
+            pass
+
+    ahora_m = datetime.now()
+    mins_ahora = ahora_m.hour * 60 + ahora_m.minute
     tramos_horas = list()
     for h in range(8, 23):
         for m in range(0, 60, 15):
             if (h == 8 and m < 30) or (h == 22 and m > 30):
                 continue
+            mins_tramo = h * 60 + m
+            if fecha_res_w == ahora_m.date() and mins_tramo < mins_ahora:
+                continue
+            if any(abs(mins_tramo - m_res) < 60 for m_res in horas_reservadas_dia):
+                continue
             tramos_horas.append(f"{h:02d}:{m:02d}")
 
-    if not opciones_puestos_w:
-        st.warning("⚠️ Ahora mismo todas las mesas y puestos están ocupados o reservados.")
+    if not tramos_horas:
+        st.warning("⚠️ No quedan tramos horarios disponibles (mínimo 1 hora entre reservas) para ese puesto en esa fecha. Prueba otra mesa o día.")
     else:
         with st.form("form_reservas_lujo"):
             r1, r2 = st.columns(2)
             nom_solo_w = r1.text_input("Tu Nombre y Apellidos", placeholder="Ej. Sofía Martín")
             tel_solo_w = r2.text_input("Teléfono WhatsApp (para confirmarte)", placeholder="Ej. 600 123 456")
-            r3, r4 = st.columns(2)
-            puesto_sel_lbl = r3.selectbox("Zona / Puesto libre", list(opciones_puestos_w.keys()))
-            fecha_res_w = r4.date_input("Fecha de la reserva", value=datetime.now().date())
             r5, r6 = st.columns(2)
-            hora_str_w = r5.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
+            hora_str_w = r5.selectbox("Hora prevista de llegada (tramos libres)", tramos_horas, index=0)
             experiencia_w = r6.selectbox("Experiencia que deseas disfrutar", (
                 "Brunch de Autor / Desayuno",
                 "Sesión Coworking / Estudio (Fibra + Enchufe)",
@@ -538,7 +572,6 @@ with tab3:
                     st.error("⚠️ Por favor, indica tu nombre y tu teléfono WhatsApp para confirmarte la reserva.")
                 else:
                     nom_cliente_w = f"{nom_solo_w.strip()} — {tel_solo_w.strip()}"
-                    puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
                     hh, mm = map(int, hora_str_w.split(":"))
                     dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
 
@@ -546,22 +579,18 @@ with tab3:
                         try:
                             c = conectar()
                             cur_r = c.cursor()
-                            cur_r.execute("SELECT Estado FROM Puestos_Coworking WHERE Id_Puesto = ?", (puesto_id_w,))
-                            fila_est = cur_r.fetchone()
                             cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
                             act_p = cur_r.fetchone()
                             cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
                             res_p = cur_r.fetchall()
 
                             conflicto = None
-                            if not fila_est or str(fila_est[0]) != "Libre":
-                                conflicto = "ese puesto acaba de ser ocupado hace unos instantes"
-                            if not conflicto and act_p and act_p[1] and dt_res_w <= act_p[1]:
+                            if act_p and act_p[1] and dt_res_w <= act_p[1]:
                                 conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
                             if not conflicto:
                                 for rx in res_p:
-                                    if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
-                                        conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
+                                    if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 3600:
+                                        conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')} (mínimo 1 hora de margen)"
                                         break
 
                             if conflicto:
@@ -569,7 +598,8 @@ with tab3:
                                 c.close()
                             else:
                                 cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
-                                cur_r.execute("UPDATE Puestos_Coworking SET Estado = 'Ocupado' WHERE Id_Puesto = ?", (puesto_id_w,))
+                                if fecha_res_w == datetime.now().date() and abs((dt_res_w - datetime.now()).total_seconds()) <= 3600:
+                                    cur_r.execute("UPDATE Puestos_Coworking SET Estado = 'Ocupado' WHERE Id_Puesto = ?", (puesto_id_w,))
                                 c.commit()
                                 c.close()
 
