@@ -85,8 +85,9 @@ ruta_bd = os.path.abspath("Proyecto.accdb")
 ARCHIVO_WEB_CACHE = "datos_web.json"
 CARPETA_FOTOS = "Fotos_Carta"
 GMAIL_DESTINO = "joseepachas@gmail.com"
-TELEFONO_WHATSAPP = "34670000000"
+TELEFONO_WHATSAPP = "3467669838"
 os.makedirs(CARPETA_FOTOS, exist_ok=True)
+
 FICHAS_DETALLE = {
     "brunch clásico": {
         "sugerencia": "Pensado para quienes buscan el ritual matinal perfecto en Granada: reconfortante, equilibrado y con el aroma del café recién molido.",
@@ -198,6 +199,7 @@ def obtener_ficha_producto(nombre_prod, categoria_prod=""):
             "🏡 Disponible para disfrutar en nuestro salón, zona coworking o para llevar."
         ]
     }
+
 def conectar():
     return pyodbc.connect(r"DRIVER={Microsoft Access Driver (*.mdb, *.accdb)};" f"DBQ={ruta_bd};")
 
@@ -208,7 +210,7 @@ def limpiar_nombre_zona(id_puesto, zona_raw):
         return "Coworking"
     return z or "Salón"
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=15, show_spinner=False)
 def cargar_datos_locales_o_nube():
     if TIENE_PYODBC and os.path.exists(ruta_bd):
         try:
@@ -218,7 +220,7 @@ def cargar_datos_locales_o_nube():
             cols = list(map(lambda d: d[0].lower(), cur.description))
             idx_img = next((i for i, col in enumerate(cols) if col in ("imagen", "foto", "url_imagen", "img")), None)
             prods_raw = cur.fetchall()
-            prods_lista = []
+            prods_lista = list()
             for pr in prods_raw:
                 fila = tuple(pr)
                 prods_lista.append({
@@ -242,7 +244,7 @@ def cargar_datos_locales_o_nube():
                         puestos_ocupados_o_res[pid_s] = f"Reservado ({h_ent.strftime('%H:%M')})"
 
             cur.execute("SELECT Id_Puesto, Zona, Estado FROM Puestos_Coworking ORDER BY Id_Puesto")
-            puestos_lista = []
+            puestos_lista = list()
             for p in cur.fetchall():
                 pid_p = p[0]
                 est_bd = str(p[2])
@@ -277,7 +279,8 @@ def cargar_datos_locales_o_nube():
         except Exception:
             pass
 
-    return {"modo_vivo": False, "puestos": [], "productos": []}
+    return {"modo_vivo": False, "puestos": list(), "productos": list()}
+
 @st.cache_data(show_spinner=False)
 def imagen_local_a_base64(ruta_archivo):
     try:
@@ -288,7 +291,7 @@ def imagen_local_a_base64(ruta_archivo):
             if w > 480:
                 nuevo_h = int(h * (480 / w))
                 img = cv2.resize(img, (480, nuevo_h), interpolation=cv2.INTER_AREA)
-            ok, buf = cv2.imencode(".jpg", img, [int(cv2.IMWRITE_JPEG_QUALITY), 75])
+            ok, buf = cv2.imencode(".jpg", img, list((int(cv2.IMWRITE_JPEG_QUALITY), 75)))
             if ok:
                 datos = base64.b64encode(buf.tobytes()).decode("utf-8")
                 return f"data:image/jpeg;base64,{datos}"
@@ -367,9 +370,10 @@ def notificar_reserva_gmail(cliente, telefono, puesto_lbl, fecha_str, hora_str, 
         return True, "Correo enviado."
     except Exception as e:
         return False, f"Error SMTP: {e}"
+
 def generar_html_tarjeta_y_modal(modal_id, nombre, categoria, precio, foto_url):
     ficha = obtener_ficha_producto(nombre, categoria)
-    items_li = "".join(["<li>" + v + "</li>" for v in ficha["vinetas"]])
+    items_li = "".join(list("<li>" + v + "</li>" for v in ficha["vinetas"]))
     bloque_card = (
         f'<a class="card-link-instant" href="#{modal_id}">'
         f'<div class="card-galeria"><img loading="lazy" src="{foto_url}" alt="{nombre}">'
@@ -398,113 +402,70 @@ TEXTOS = {
         "wa_btn": "💬 Reserva por WhatsApp",
         "kicker": "GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & TARDEO",
         "hero_t": "Café, brunch y buena compañía, el trío perfecto.",
-        "hero_sub": "“Tu pausa favorita”. Aromas y Sabores es el acercamiento más placentero a un concepto donde la gastronomía de autor, el café de especialidad y un espacio coworking inspirador se unen en el centro de Granada.",
-        "tabs": ["✨ EXPERIENCIA & GALERÍA", "📖 NUESTRA CARTA", "📅 RESERVAS", "🥂 L'INSTANT & COWORKING", "📍 LOCALIZACIÓN"]
+        "hero_p": "Tu pausa favorita en el corazón de Granada. Un espacio elegante donde el aroma del café de especialidad, el brunch artesanal, el coworking de alto rendimiento y nuestras tardes de L'Instant se encuentran.",
+        "tabs": ("🏛️ NUESTRO ESPACIO", "📖 CARTA & L'INSTANT", "📅 RESERVAS", "✨ EXPERIENCIAS", "📍 UBICACIÓN")
     },
     "EN": {
         "wa_btn": "💬 Book via WhatsApp",
-        "kicker": "GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & AFTERWORK",
-        "hero_t": "Coffee, brunch and great company, the perfect trio.",
-        "hero_sub": "“Your favorite break”. Aromas y Sabores brings together signature brunch, specialty coffee and an inspiring coworking space in the heart of Granada.",
-        "tabs": ["✨ EXPERIENCE & GALLERY", "📖 OUR MENU", "📅 BOOKINGS", "🥂 L'INSTANT & COWORKING", "📍 LOCATION"]
-    },
-    "FR": {
-        "wa_btn": "💬 Réserver sur WhatsApp",
-        "kicker": "GRENADE • CAFÉ DE SPÉCIALITÉ • BRUNCH • COWORKING & TARDEO",
-        "hero_t": "Café, brunch et bonne compagnie, le trio parfait.",
-        "hero_sub": "« Votre pause préférée ». Aromas y Sabores réunit gastronomie créative, café de spécialité et espace coworking au centre de Grenade.",
-        "tabs": ["✨ EXPÉRIENCE & GALERIE", "📖 NOTRE CARTE", "📅 RÉSERVATIONS", "🥂 L'INSTANT & COWORKING", "📍 LOCALISATION"]
+        "kicker": "GRANADA • SPECIALTY COFFEE • BRUNCH • COWORKING & TARDEO",
+        "hero_t": "Coffee, brunch and good company, the perfect trio.",
+        "hero_p": "Your favorite pause in the heart of Granada. An elegant space where specialty coffee, artisan brunch, high-speed coworking and our L'Instant afternoon pairings come together.",
+        "tabs": ("🏛️ OUR SPACE", "📖 MENU & L'INSTANT", "📅 BOOKINGS", "✨ EXPERIENCES", "📍 LOCATION")
     }
 }
 
-col_top_l, col_top_r = st.columns((4.5, 1))
-with col_top_l:
-    st.markdown(
-        "<div class='top-bar-lujo'>"
-        "<div class='brand-lujo'>🐼 AROMAS Y SABORES</div>"
-        "<div class='brand-sub'>“TU PAUSA FAVORITA” • GRANADA</div>"
-        "</div>",
-        unsafe_allow_html=True
-    )
-with col_top_r:
-    idioma = st.selectbox("Idioma", ("ES", "EN", "FR"), label_visibility="collapsed")
-T = TEXTOS[idioma]
-datos_web = cargar_datos_locales_o_nube()
-productos = datos_web["productos"]
-puestos = datos_web["puestos"]
+col_top1, col_top2 = st.columns((4.5, 1))
+with col_top2:
+    idioma = st.radio("Idioma / Language", ("ES", "EN"), horizontal=True, label_visibility="collapsed")
+t = TEXTOS[idioma]
 
-msg_wa = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto de coworking.")
-url_wa_flotante = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={msg_wa}"
-st.markdown(f'<a class="btn-whatsapp-float" href="{url_wa_flotante}" target="_blank" rel="noopener noreferrer">{T["wa_btn"]}</a>', unsafe_allow_html=True)
+datos = cargar_datos_locales_o_nube()
+productos = datos.get("productos", list())
+puestos = datos.get("puestos", list())
+
+wa_msg = quote("Hola Aromas y Sabores, me gustaría reservar una mesa / puesto en Granada.")
+st.markdown(f'<a class="btn-whatsapp-float" href="https://whatsapp.com{TELEFONO_WHATSAPP}&text={wa_msg}" target="_blank" rel="noopener noreferrer">{t["wa_btn"]}</a>', unsafe_allow_html=True)
 
 st.markdown(
-    f"<div class='hero-lujo'>"
-    f"<div class='hero-kicker'>{T['kicker']}</div>"
-    f"<h1>{T['hero_t']}</h1>"
-    f"<p>{T['hero_sub']}</p>"
-    f"</div>",
+    f"<div class='top-bar-lujo'><div><div class='brand-lujo'>🐼 AROMAS Y SABORES</div><div class='brand-sub'>GRANADA • EST. 2026</div></div>"
+    f"<div style='text-align:right; color:#C5A059; font-weight:700; font-size:13px;'>“TU PAUSA FAVORITA”</div></div>",
     unsafe_allow_html=True
 )
 
-def es_puesto_coworking(p):
-    pid = str(p.get("id", "")).upper()
-    zona = str(p.get("zona", "")).lower()
-    return pid.startswith("CW") or "coworking" in zona
+st.markdown(
+    f"<div class='hero-lujo'><div class='hero-kicker'>{t['kicker']}</div>"
+    f"<h1>{t['hero_t']}</h1><p>{t['hero_p']}</p></div>",
+    unsafe_allow_html=True
+)
 
-cw_l = sum(1 for p in puestos if p["estado"] == "Libre" and es_puesto_coworking(p))
-sl_l = sum(1 for p in puestos if p["estado"] == "Libre" and not es_puesto_coworking(p))
-tag_vivo = "🟢 EN VIVO" if datos_web.get("modo_vivo") else "🌐 ONLINE 24/7"
+tab1, tab2, tab3, tab4, tab5 = st.tabs(t["tabs"])
 
-k1, k2, k3 = st.columns(3)
-k1.markdown(f"<div class='panel-lujo'><h4>💻 Coworking ({tag_vivo})</h4><b style='font-size:24px; color:#81C784 !important;'>{cw_l} puestos libres</b><br><span>Fibra óptica + Enchufes individuales</span></div>", unsafe_allow_html=True)
-k2.markdown(f"<div class='panel-lujo'><h4>🪑 Salón & Brunch ({tag_vivo})</h4><b style='font-size:24px; color:#81C784 !important;'>{sl_l} mesas libres</b><br><span>Sin límite de estancia en zona salón</span></div>", unsafe_allow_html=True)
-k3.markdown("<div class='panel-lujo'><h4>🍸 Tardeo & L'Instant</h4><b style='font-size:22px; color:#C5A059 !important;'>Desde 11,50 €</b><br><span>Maridaje, bocadillos de autor y coctelería</span></div>", unsafe_allow_html=True)
-st.markdown("<br>", unsafe_allow_html=True)
-
-tab1, tab2, tab3, tab4, tab5 = st.tabs(T["tabs"])
 with tab1:
-    c_es1, c_es2 = st.columns(2)
-    with c_es1:
-        st.markdown(
-            "<div class='panel-lujo'>"
-            "<div class='sec-kicker'>DISFRUTANDO SABORES</div>"
-            "<h3>Nos vas a querer mucho.</h3>"
-            "<p>En <b>Aromas y Sabores</b> encontrarás exquisitez en la calidad de nuestra materia prima: cafés de especialidad seleccionados, tostadas gourmet, repostería artesanal y packs Brunch pensados para cada momento del día.</p>"
-            "</div>",
-            unsafe_allow_html=True
-        )
-    with c_es2:
-        st.markdown(
-            "<div class='panel-lujo'>"
-            "<div class='sec-kicker'>SOBRE NOSOTROS</div>"
-            "<h3>Un refugio con alma Panda en Granada.</h3>"
-            "<p>Hemos creado la combinación perfecta entre una cafetería de especialidad acogedora, un espacio de trabajo tranquilo con conectividad total y una propuesta de tardeo y cócteles única en la ciudad.</p>"
-            "</div>",
-            unsafe_allow_html=True
-        )
+    st.markdown("<div class='sec-kicker'>FILOSOFÍA & AMBIENTE</div><h2 class='sec-h2'>Tres Mundos en un Mismo Lugar</h2>", unsafe_allow_html=True)
+    c_e1, c_e2, c_e3 = st.columns(3)
+    with c_e1:
+        st.markdown("<div class='panel-lujo'><h3>☕ Specialty Coffee & Brunch</h3><p>Granos seleccionados de tueste artesanal, extracciones precisas y desayunos elaborados al momento con producto fresco de Granada.</p></div>", unsafe_allow_html=True)
+    with c_e2:
+        st.markdown("<div class='panel-lujo'><h3>💻 Coworking & Estudio</h3><p>Puestos equipados con fibra simétrica, enchufes individuales e iluminación cálida para trabajar o estudiar sin interrupciones.</p></div>", unsafe_allow_html=True)
+    with c_e3:
+        st.markdown("<div class='panel-lujo'><h3>🍷 Tardeo L'Instant</h3><p>Cuando cae la tarde, el ritmo baja: maridajes de vinos, cócteles suaves y bocadillos gourmet diseñados para compartir.</p></div>", unsafe_allow_html=True)
 
-    st.markdown("<div class='sec-kicker'>GALERÍA DE IMÁGENES & SELECCIÓN (TOCA UNA FOTO)</div><h2 class='sec-h2'>Nuestros Imprescindibles</h2>", unsafe_allow_html=True)
-    galeria_items = (
-        {"id": "gal_1", "nombre": "Brunch Clásico", "categoria": "Brunch", "precio": 10.20, "imagen": ""},
-        {"id": "gal_2", "nombre": "Flat White", "categoria": "Café Especial", "precio": 3.20, "imagen": "Flat White.jpg"},
-        {"id": "gal_3", "nombre": "Café Irlandés", "categoria": "Café Premium", "precio": 6.50, "imagen": "Café Irlandés.jpg"}
-    )
-    cols_gal = st.columns(3)
-    for i, item in enumerate(galeria_items):
-        foto_g = obtener_foto_web(item["nombre"], item["imagen"])
-        with cols_gal[i]:
-            st.markdown(generar_html_tarjeta_y_modal(item["id"], item["nombre"], item["categoria"], item["precio"], foto_g), unsafe_allow_html=True)
 with tab2:
-    st.markdown("<div class='sec-kicker'>NUESTRAS CARTAS (TOCA CUALQUIER FOTO PARA VER DETALLE)</div><h2 class='sec-h2'>Carta Digital — Aromas y Sabores</h2>", unsafe_allow_html=True)
-    lista_cats_unicas = sorted(list({p["categoria"] for p in productos if p.get("categoria")}))
-    categorias_w = lista_cats_unicas + ["Todas las secciones"]
+    st.markdown("<div class='sec-kicker'>GASTRONOMÍA</div><h2 class='sec-h2'>Nuestra Carta Artesanal</h2>", unsafe_allow_html=True)
+    lista_cats_unicas = list()
+    for p in productos:
+        cat_p = p.get("categoria", "Especialidades")
+        if cat_p not in lista_cats_unicas:
+            lista_cats_unicas.append(cat_p)
+    categorias_w = list(("Todas las secciones",)) + lista_cats_unicas
+
     fc1, fc2 = st.columns(2)
     cat_elegida = fc1.selectbox("Filtrar por sección", categorias_w, index=0)
     busqueda_w = fc2.text_input("Buscar producto", placeholder="Ej. Espresso, Brunch, Tostada, Tarta, Cóctel...")
 
     secciones_ver = lista_cats_unicas if (cat_elegida == "Todas las secciones" or busqueda_w.strip()) else (cat_elegida,)
     for sec in secciones_ver:
-        prods_sec = [p for p in productos if p["categoria"] == sec and (not busqueda_w or busqueda_w.lower() in p["nombre"].lower())]
+        prods_sec = list(p for p in productos if p["categoria"] == sec and (not busqueda_w or busqueda_w.lower() in p["nombre"].lower()))
         if prods_sec:
             st.markdown(f"<h3 style='font-family:Cormorant Garamond,serif; color:#C5A059 !important; font-size:30px; margin-top:18px;'>✨ {sec}</h3>", unsafe_allow_html=True)
             cols_c = st.columns(3)
@@ -516,82 +477,106 @@ with tab2:
 
 with tab3:
     st.markdown("<div class='sec-kicker'>RESERVAS</div><h2 class='sec-h2'>Reserva tu Mesa o Puesto Coworking</h2>", unsafe_allow_html=True)
-    opciones_puestos_w = {f"{p['id']} — {p['zona']} ({p['estado']})": p["id"] for p in puestos}
+    puestos_solo_libres = list(p for p in puestos if p.get("estado") == "Libre")
+    opciones_puestos_w = {f"{p['id']} ({p['zona']})": p["id"] for p in puestos_solo_libres}
 
-    tramos_horas = []
+    tramos_horas = list()
     for h in range(8, 23):
         for m in range(0, 60, 15):
             if (h == 8 and m < 30) or (h == 22 and m > 30):
                 continue
             tramos_horas.append(f"{h:02d}:{m:02d}")
 
-    with st.form("form_reservas_lujo"):
-        r1, r2 = st.columns(2)
-        nom_solo_w = r1.text_input("Tu Nombre y Apellidos", placeholder="Ej. Sofía Martín")
-        tel_solo_w = r2.text_input("Teléfono WhatsApp (para confirmarte)", placeholder="Ej. 600 123 456")
-        r3, r4 = st.columns(2)
-        puesto_sel_lbl = r3.selectbox("Zona / Puesto preferido", list(opciones_puestos_w.keys()))
-        fecha_res_w = r4.date_input("Fecha de la reserva", value=datetime.now().date())
-        r5, r6 = st.columns(2)
-        hora_str_w = r5.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
-        experiencia_w = r6.selectbox("Experiencia que deseas disfrutar", (
-            "Brunch de Autor / Desayuno",
-            "Sesión Coworking / Estudio (Fibra + Enchufe)",
-            "Experiencia L'Instant (Tardeo & Maridaje)",
-            "Café de Especialidad y Repostería",
-            "Celebración / Grupo"
-        ))
+    if not opciones_puestos_w:
+        st.warning("⚠️ Ahora mismo todas las mesas y puestos están ocupados o reservados.")
+    else:
+        with st.form("form_reservas_lujo"):
+            r1, r2 = st.columns(2)
+            nom_solo_w = r1.text_input("Tu Nombre y Apellidos", placeholder="Ej. Sofía Martín")
+            tel_solo_w = r2.text_input("Teléfono WhatsApp (para confirmarte)", placeholder="Ej. 600 123 456")
+            r3, r4 = st.columns(2)
+            puesto_sel_lbl = r3.selectbox("Zona / Puesto libre", list(opciones_puestos_w.keys()))
+            fecha_res_w = r4.date_input("Fecha de la reserva", value=datetime.now().date())
+            r5, r6 = st.columns(2)
+            hora_str_w = r5.selectbox("Hora prevista de llegada (elige tramo)", tramos_horas, index=8)
+            experiencia_w = r6.selectbox("Experiencia que deseas disfrutar", (
+                "Brunch de Autor / Desayuno",
+                "Sesión Coworking / Estudio (Fibra + Enchufe)",
+                "Experiencia L'Instant (Tardeo & Maridaje)",
+                "Café de Especialidad y Repostería",
+                "Celebración / Grupo"
+            ))
 
-        if st.form_submit_button("📌 CONFIRMAR RESERVA AHORA"):
-            if not nom_solo_w.strip() or not tel_solo_w.strip():
-                st.error("⚠️ Por favor, indica tu nombre y tu teléfono WhatsApp para confirmarte la reserva.")
-            else:
-                nom_cliente_w = f"{nom_solo_w.strip()} — {tel_solo_w.strip()}"
-                puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
-                hh, mm = map(int, hora_str_w.split(":"))
-                dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
-
-                if TIENE_PYODBC and os.path.exists(ruta_bd):
-                    try:
-                        c = conectar()
-                        cur_r = c.cursor()
-                        cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
-                        act_p = cur_r.fetchone()
-                        cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
-                        res_p = cur_r.fetchall()
-
-                        conflicto = None
-                        if act_p and act_p[1] and dt_res_w <= act_p[1]:
-                            conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
-                        if not conflicto:
-                            for rx in res_p:
-                                if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
-                                    conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
-                                    break
-
-                        if conflicto:
-                            st.error(f"⛔ Lo sentimos, {conflicto}. Elige otra hora o puesto.")
-                            c.close()
-                        else:
-                            cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
-                            c.commit()
-                            c.close()
-                            st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
-                    except Exception as e:
-                        st.error(f"Error al guardar reserva: {e}")
+            if st.form_submit_button("📌 CONFIRMAR RESERVA AHORA"):
+                if not nom_solo_w.strip() or not tel_solo_w.strip():
+                    st.error("⚠️ Por favor, indica tu nombre y tu teléfono WhatsApp para confirmarte la reserva.")
                 else:
-                    ok_mail, err_mail = notificar_reserva_gmail(nom_solo_w.strip(), tel_solo_w.strip(), puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
-                    wa_res = quote(f"Hola Aromas y Sabores, acabo de reservar:\n• Cliente: {nom_solo_w.strip()}\n• Teléfono: {tel_solo_w.strip()}\n• Zona/Puesto: {puesto_sel_lbl}\n• Fecha y Hora: {fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w}\n• Experiencia: {experiencia_w}")
-                    url_wa_reserva = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={wa_res}"
-                    st.success(f"🎉 ¡Solicitud recibida para **{nom_solo_w.strip()}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp al {tel_solo_w.strip()} en unos minutos.")
-                    if not ok_mail:
-                        st.warning(f"⚠️ Aviso correo: {err_mail}")
-                    st.markdown(
-                        f'<a href="{url_wa_reserva}" target="_blank" rel="noopener noreferrer" '
-                        f'style="display:inline-block; background-color:#25D366; color:#FFFFFF; font-weight:800; padding:12px 20px; border-radius:10px; text-decoration:none; margin-top:6px;">'
-                        f'📲 Enviar comprobante directo por WhatsApp al local</a>',
-                        unsafe_allow_html=True
-                    )
+                    nom_cliente_w = f"{nom_solo_w.strip()} — {tel_solo_w.strip()}"
+                    puesto_id_w = opciones_puestos_w[puesto_sel_lbl]
+                    hh, mm = map(int, hora_str_w.split(":"))
+                    dt_res_w = datetime.combine(fecha_res_w, datetime.min.time().replace(hour=hh, minute=mm))
+
+                    if TIENE_PYODBC and os.path.exists(ruta_bd):
+                        try:
+                            c = conectar()
+                            cur_r = c.cursor()
+                            cur_r.execute("SELECT Estado FROM Puestos_Coworking WHERE Id_Puesto = ?", (puesto_id_w,))
+                            fila_est = cur_r.fetchone()
+                            cur_r.execute("SELECT Nombre_Cliente, Regreso_Estimado_Hora FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Activa'", (puesto_id_w,))
+                            act_p = cur_r.fetchone()
+                            cur_r.execute("SELECT Nombre_Cliente, Hora_Entrada FROM Sesiones_Coworking WHERE Id_Puesto = ? AND Estado_Sesión = 'Reservada'", (puesto_id_w,))
+                            res_p = cur_r.fetchall()
+
+                            conflicto = None
+                            if not fila_est or str(fila_est[0]) != "Libre":
+                                conflicto = "ese puesto acaba de ser ocupado hace unos instantes"
+                            if not conflicto and act_p and act_p[1] and dt_res_w <= act_p[1]:
+                                conflicto = f"ese puesto está ocupado hasta las {act_p[1].strftime('%H:%M')}"
+                            if not conflicto:
+                                for rx in res_p:
+                                    if rx[1] and abs((rx[1] - dt_res_w).total_seconds()) < 7200:
+                                        conflicto = f"ya existe una reserva cerca de las {rx[1].strftime('%H:%M')}"
+                                        break
+
+                            if conflicto:
+                                st.error(f"⛔ Lo sentimos, {conflicto}. Elige otra hora o puesto.")
+                                c.close()
+                            else:
+                                cur_r.execute("INSERT INTO Sesiones_Coworking (Id_Puesto, Nombre_Cliente, Movilidad_Acceso, Hora_Entrada, Estado_Sesión) VALUES (?, ?, ?, ?, 'Reservada')", (puesto_id_w, f"[WEB] {nom_cliente_w}", f"{puesto_sel_lbl} — {experiencia_w}", dt_res_w))
+                                cur_r.execute("UPDATE Puestos_Coworking SET Estado = 'Ocupado' WHERE Id_Puesto = ?", (puesto_id_w,))
+                                c.commit()
+                                c.close()
+
+                                r_hist = os.path.join(os.path.dirname(os.path.abspath(__file__)), "historial_reservas.json")
+                                hist_res = json.load(open(r_hist, "r", encoding="utf-8")) if os.path.exists(r_hist) else list()
+                                if isinstance(hist_res, list):
+                                    hist_res.append({
+                                        "fecha": fecha_res_w.strftime("%d/%m/%Y"),
+                                        "hora": hora_str_w,
+                                        "mesa": puesto_sel_lbl,
+                                        "cliente": nom_solo_w.strip(),
+                                        "origen": "Página web",
+                                    })
+                                    json.dump(hist_res, open(r_hist, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+
+                                cargar_datos_locales_o_nube.clear()
+                                st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
+                        except Exception as e:
+                            st.error(f"Error al guardar reserva: {e}")
+                    else:
+                        ok_mail, err_mail = notificar_reserva_gmail(nom_solo_w.strip(), tel_solo_w.strip(), puesto_sel_lbl, fecha_res_w.strftime("%d/%m/%Y"), hora_str_w, experiencia_w)
+                        wa_res = quote(f"Hola Aromas y Sabores, acabo de reservar:\n• Cliente: {nom_solo_w.strip()}\n• Teléfono: {tel_solo_w.strip()}\n• Zona/Puesto: {puesto_sel_lbl}\n• Fecha y Hora: {fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w}\n• Experiencia: {experiencia_w}")
+                        url_wa_reserva = "https://api.whatsapp." + f"com/send?phone={TELEFONO_WHATSAPP}&text={wa_res}"
+                        st.success(f"🎉 ¡Solicitud recibida para **{nom_solo_w.strip()}** ({fecha_res_w.strftime('%d/%m/%Y')} a las {hora_str_w} en **{puesto_sel_lbl}**)! Te confirmamos por WhatsApp al {tel_solo_w.strip()} en unos minutos.")
+                        if not ok_mail:
+                            st.warning(f"⚠️ Aviso correo: {err_mail}")
+                        st.markdown(
+                            f'<a href="{url_wa_reserva}" target="_blank" rel="noopener noreferrer" '
+                            f'style="display:inline-block; background-color:#25D366; color:#FFFFFF; font-weight:800; padding:12px 20px; border-radius:10px; text-decoration:none; margin-top:6px;">'
+                            f'📲 Enviar comprobante directo por WhatsApp al local</a>',
+                            unsafe_allow_html=True
+                        )
+
 with tab4:
     st.markdown("<div class='sec-kicker'>EXPERIENCIAS EXCLUSIVAS</div><h2 class='sec-h2'>L'Instant & Tarifas Coworking</h2>", unsafe_allow_html=True)
     e1, e2 = st.columns(2)
@@ -644,3 +629,4 @@ with tab5:
         )
 
     st.markdown("<div style='text-align:center; color:#888888; font-size:13px; margin-top:26px;'>© 2026 AROMAS Y SABORES GRANADA • “Tu pausa favorita”</div>", unsafe_allow_html=True)
+
