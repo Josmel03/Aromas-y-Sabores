@@ -210,7 +210,7 @@ def limpiar_nombre_zona(id_puesto, zona_raw):
         return "Coworking"
     return z or "Salón"
 
-@st.cache_data(ttl=15, show_spinner=False)
+@st.cache_data(ttl=10, show_spinner=False)
 def cargar_datos_locales_o_nube():
     if TIENE_PYODBC and os.path.exists(ruta_bd):
         try:
@@ -477,6 +477,9 @@ with tab2:
 
 with tab3:
     st.markdown("<div class='sec-kicker'>RESERVAS</div><h2 class='sec-h2'>Reserva tu Mesa o Puesto Coworking</h2>", unsafe_allow_html=True)
+    if st.session_state.get("reserva_web_ok"):
+        st.success(st.session_state.pop("reserva_web_ok"))
+
     puestos_solo_libres = list(p for p in puestos if p.get("estado") == "Libre")
     opciones_puestos_w = {f"{p['id']} ({p['zona']})": p["id"] for p in puestos_solo_libres}
 
@@ -560,7 +563,8 @@ with tab3:
                                     json.dump(hist_res, open(r_hist, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 
                                 cargar_datos_locales_o_nube.clear()
-                                st.success(f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!")
+                                st.session_state.reserva_web_ok = f"🎉 ¡Reserva confirmada para **{nom_cliente_w}** el **{fecha_res_w.strftime('%d/%m/%Y')}** a las **{hora_str_w}** en **{puesto_sel_lbl}**!"
+                                st.rerun()
                         except Exception as e:
                             st.error(f"Error al guardar reserva: {e}")
                     else:
